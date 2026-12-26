@@ -1,0 +1,36 @@
+# Quiz-Editor
+
+Der Editor erstellt und bearbeitet Quizze. Gespielt wird das gespeicherte Quiz selbst: Es bringt seinen Player mit und läuft ohne Server per Doppelklick.
+
+## Benutzen
+
+`dist/editor.html` doppelklicken (Edge oder Chrome). Beim ersten Speichern wählst du das Format:
+
+| Format | Inhalt | Zum Spielen |
+|---|---|---|
+| Eine Datei | `name.html`, Medien eingebettet | Datei doppelklicken |
+| Ordner | `start.html`, `quiz.js`, `player.js`, `media/` | `start.html` doppelklicken |
+
+In Firefox und Safari lassen sich Quiz-Dateien öffnen und als Download speichern, Ordner nicht.
+
+Beim Speichern schreibt der Editor immer den aktuellen Player mit. Ein Quiz bekommt eine Korrektur also, sobald du es öffnest und speicherst.
+
+## Entwickeln
+
+```
+node build.js      # erzeugt dist/editor.html
+node test/test.js  # baut und testet (Node >= 22, Edge)
+```
+
+```
+src/editor/   Oberfläche, Speichern und Öffnen (store.js)
+src/player/   Spiel (game.*), Aufbau aus den Quizdaten (render.js), Quizmaster, Timer, Überraschungen (extras.js)
+src/shared/   Icons für beide
+src/demo.json Demo-Quiz beim Start
+```
+
+## Datenformat (`format: 1`)
+
+`{format, id, saved, title, cats[], rows[{points, cells[{q, a, all?, ann?, x?}]}], tie?, x?}`
+
+`q` und `a` sind HTML. Medien stehen darin als `src="media/<hash>-<länge>.<endung>"`. In der Ein-Datei-Form liegen ihre Daten in einem eigenen JSON-Block `id="media"`.
