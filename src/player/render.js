@@ -4,7 +4,7 @@
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;'); };
   // eingebettete Medien (eine Datei); im Ordnerformat bleibt der relative Pfad stehen
   var media = function (h) {
-    return h.replace(/(src=")media\/([^"]+)"/g, function (all, pre, name) { var u = Q.media && Q.media[name]; return u ? pre + u + '"' : all; });
+    return h.replace(/(src=")media\/([^"]+)"/g, function (all, pre, name) { var u = Q.media && Q.media[name]; return u ? pre + u.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"' : all; });
   };
   var title = Q.title || 'Quiz';
 

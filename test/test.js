@@ -138,6 +138,30 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert(v.includes('cell-1-1 steal'), v.join());
   });
 
+  await test('Speichern: fehlende Medien bleiben, leere Dateien werden neu geschrieben', async () => {
+    await js(sample);
+    assert.deepStrictEqual(await js(`(async()=>{const d=fakeDir(); await writeFolder(d,data); const m=d.dirs.get('media'), n=[...m.files.keys()][0];
+      m.files.set(n,new Blob([])); await writeFolder(d,data); const repaired=m.files.get(n).size>0;
+      MEDIA.clear(); await writeFolder(d,data); return [repaired, m.files.has(n)]})()`), [true, true]);
+  });
+
+  await test('"Neues Quiz" während des Speicherns: altes Ziel wird nicht übernommen', async () => {
+    await js(sample);
+    await js(`let release; const gate=new Promise(r=>release=r);
+      target={kind:'file',handle:{getFile:async()=>new Blob(['']),createWritable:async()=>({write:async()=>{},close:()=>gate})}};
+      (async()=>{const p=save(false); await new Promise(r=>setTimeout(r,100)); dirty=false; $('newQuiz').click(); release(); await p})()`);
+    assert.deepStrictEqual(await js('[target, data.title]'), [null, '']);
+  });
+
+  await test('manipulierte Quizdatei führt keinen Code aus', async () => {
+    await js(sample);
+    assert.strictEqual(await js(`const e=document.createElement('div'); e.innerHTML=clean_html('<noscript><!--</noscript><img src=x onerror=alert(1)>--></noscript>'); e.querySelectorAll('[onerror]').length`), 0);
+    const n = '0123456789abcdef-1.png';
+    const file = write('boese/quiz.html', await js(`data.rows[0].cells[0].q='<img src="media/${n}">'; MEDIA.set('${n}','data:,"><b id=boese>x</b>'); fileHTML(data)`));
+    await startGame(file);
+    assert.strictEqual(await js(`!!document.getElementById('boese')`), false);
+  });
+
   await b.close();
   fs.rmSync(work, { recursive: true, force: true });
   console.log(fails ? fails + ' Test(s) fehlgeschlagen' : 'alle Tests ok');

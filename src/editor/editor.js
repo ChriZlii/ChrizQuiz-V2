@@ -1,13 +1,13 @@
 const $=id=>document.getElementById(id);
 /* target: wohin gespeichert wird, {kind:'file'|'dir', handle}; disk: Speicherzeit auf der Platte */
-let data, undoS=[], redoS=[], dirty=false, target=null, disk=0, version=0;
+let data, undoS=[], redoS=[], dirty=false, target=null, disk=0, version=0, doc=0;
 const snap=()=>JSON.stringify(data);
 const status=t=>{$('status').textContent=t};
 function changed(){dirty=true;version++;status('nicht gespeichert');
  backupPut(data).catch(()=>status('nicht gespeichert – automatische Sicherung geht nicht, bitte mit Strg+S speichern'))}
 function act(fn){const before=snap();fn();if(snap()===before)return;undoS.push(before);if(undoS.length>50)undoS.shift();redoS=[];changed();render()}
 function travel(from,to){if(!from.length)return;to.push(snap());data=JSON.parse(from.pop());changed();render()}
-function setDoc(d,to){data=d;target=to;disk=to?d.saved:0;undoS=[];redoS=[];dirty=false;status('');render()}
+function setDoc(d,to){doc++;data=d;target=to;disk=to?d.saved:0;undoS=[];redoS=[];dirty=false;status('');render()}
 const newId=()=>'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const blank=()=>({q:'',a:''});
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
@@ -101,6 +101,7 @@ async function savedOnDisk(to){
 let saving=false;
 async function save(as){
  if(saving)return false;saving=true;
+ const mine=doc;
  try{
   let to=as?null:target;
   if(!to){
@@ -120,9 +121,11 @@ async function save(as){
    const there=await savedOnDisk(to);
    if(there>disk&&!confirm('Die gespeicherte Fassung wurde inzwischen an anderer Stelle geändert. Trotzdem überschreiben?'))return false;
   }
+  if(doc!==mine)return false; /* inzwischen ist ein anderes Quiz offen */
   data.saved=Date.now();
   const at=version,snapshot=JSON.parse(snap());
   if(to.kind==='download')download(fname()+'.html',fileHTML(snapshot));else await saveTo(to,snapshot);
+  if(doc!==mine)return true;
   target=to.kind==='download'?null:to;disk=snapshot.saved;
   if(version===at){dirty=false;status(to.kind==='download'?'heruntergeladen':'gespeichert');backupDelete(data.id).catch(()=>{})}
   return true;
@@ -135,8 +138,9 @@ $('save').onclick=()=>save(false);$('saveas').onclick=()=>save(true);
 
 /* nach dem Öffnen: passende Sicherung anbieten */
 async function offerBackup(b){
- if(!confirm('Es gibt nicht gespeicherte Änderungen an „'+(b.data.title||'Quiz')+'“. Wiederherstellen?'))return backupDelete(b.data.id);
- b.media.forEach(([n,u])=>MEDIA.set(n,u));data=b.data;dirty=true;status('wiederhergestellt, noch nicht gespeichert');render();
+ if(!confirm('Es gibt nicht gespeicherte Änderungen an „'+(b.data.title||'Quiz')+'“. Wiederherstellen?'))return confirm('Sicherung endgültig löschen?')&&backupDelete(b.data.id);
+ /* die Sicherung könnte auch von einer anderen lokalen Seite stammen */
+ const restored=checkQuiz(b.data);addChecked(b.media);data=restored;dirty=true;status('wiederhergestellt, noch nicht gespeichert');render();
 }
 async function opened(d,to){
  setDoc(d,to);
@@ -299,7 +303,7 @@ $('imgbtn').onclick=()=>webImages().length?loadImages(false):alert('Alle Bilder 
 addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if($('modal').style.display==='flex')closeCell(true);document.activeElement.blur();save(false)}
  else if(e.key==='Escape'&&$('modal').style.display==='flex')closeCell(false)});
-addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(dirty||$('modal').style.display==='flex'){e.preventDefault();e.returnValue=''}});
 /* Start: mit dem Demo-Quiz; eine liegengebliebene Sicherung zuerst anbieten */
 function demo(){const d=JSON.parse(JSON.stringify(window.DEMO));d.rows.forEach(r=>r.cells.forEach(c=>{c.q=toModel(c.q);c.a=toModel(c.a)}));return{...d,format:FORMAT,id:newId(),saved:0}}
 setDoc(demo(),null);

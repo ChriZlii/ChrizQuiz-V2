@@ -2,7 +2,7 @@
 #bar{background:#ebebf5;color:#222;margin:0 8px;padding:10px 14px;font-size:14px}
 #bar .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 button{font:14px Verdana,sans-serif;padding:5px 10px;cursor:pointer}button:disabled{cursor:default}
-#finish{margin-left:auto}#status{font-size:12px;color:#555}
+#status{font-size:12px;color:#555}
 #title{display:block;width:calc(100% - 28px);margin:18px 14px 40px;background:#5c66cc;border:0;color:#fff;text-align:center;font:36px Verdana,sans-serif;padding:10px}
 input::placeholder,.cat:empty:before{color:#aab0e6}
 #grid{display:grid;gap:3px;padding:0 50px 80px 10px}
@@ -23,7 +23,6 @@ input::placeholder,.cat:empty:before{color:#aab0e6}
 .tb{background:#fff;border:1px solid #ccc;border-bottom:0;padding:4px;display:flex;gap:3px;flex-wrap:wrap}.tb button{padding:2px 8px;min-width:30px}
 .ed,.src{background:#fff;border:1px solid #ccc;height:240px;overflow:auto;padding:8px;width:100%}
 .ed img,.ed video{max-width:100%;max-height:180px}.ed .zoom{height:180px}.ed .zoom img{max-height:none}.src{font:13px monospace;display:none}
-.done{padding:24px;text-align:center}.done button{margin:6px;font-size:16px}
 #modal{align-items:center;justify-content:center;padding:4vh 4vw}
 #modal .box{width:100%;height:100%;max-width:none;max-height:none;margin:0;display:flex;flex-direction:column}
 #modal .cols{flex:1;min-height:0;overflow:auto;align-items:stretch}

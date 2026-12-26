@@ -33,7 +33,7 @@ const toModel = html => mapSrc(html, s => s.startsWith('data:') && 'media/' + ad
 /* geöffnete Quizze stammen vielleicht von anderen: nichts Ausführbares in den Editor lassen */
 function clean_html(html) {
   const t = document.createElement('template'); t.innerHTML = String(html || '');
-  t.content.querySelectorAll('script,object,embed,base,meta,link,form').forEach(e => e.remove());
+  t.content.querySelectorAll('script,object,embed,base,meta,link,form,noscript,template,svg,math').forEach(e => e.remove());
   t.content.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => {
     if (/^on|^srcdoc$/i.test(a.name) || /^\s*(javascript|vbscript):/i.test(a.value.replace(/[\u0000-\u001f]/g, ''))) e.removeAttribute(a.name);
   }));
@@ -57,6 +57,8 @@ function checkQuiz(q) {
   if (q.x) { data.x = { steal: +q.x.steal || 500, robin: +q.x.robin || 300 }; if (q.x.rest === false) data.x.rest = false; }
   return data;
 }
+
+const addChecked = entries => { for (const [n, url] of entries) if (NAME.test(n) && String(url).startsWith('data:')) MEDIA.set(n, url); };
 
 const usedMedia = data => {
   const names = new Set();
@@ -83,7 +85,7 @@ function parseFile(html) {
   if (!quiz) throw new Error(/src="quiz\.js"/.test(html) ? 'Das ist die Startseite eines Quiz-Ordners. Bitte "Ordner öffnen" wählen.' : 'In dieser Datei steckt kein Quiz.');
   const data = checkQuiz(JSON.parse(quiz.textContent));
   const media = JSON.parse(doc.getElementById('media')?.textContent || '{}');
-  for (const [n, url] of Object.entries(media)) if (NAME.test(n) && String(url).startsWith('data:')) MEDIA.set(n, url);
+  addChecked(Object.entries(media));
   return data;
 }
 
@@ -103,12 +105,12 @@ async function writeFile(dir, name, content) {
 /* quiz.js kommt zuletzt und alte Medien erst danach weg: ein Abbruch lässt das alte Quiz heil */
 async function writeFolder(dir, data) {
   const media = await dir.getDirectoryHandle('media', { create: true }), used = usedMedia(data);
-  for (const n of used) if (!await exists(media, n)) await writeFile(media, n, await (await fetch(MEDIA.get(n))).blob());
+  for (const n of used) if (!await exists(media, n) || !(await (await media.getFileHandle(n)).getFile()).size) await writeFile(media, n, await (await fetch(MEDIA.get(n))).blob());
   await writeFile(dir, 'player.js', window.PLAYER_JS);
   await writeFile(dir, 'start.html', startHTML(data.title || 'Quiz'));
   await writeFile(dir, 'quiz.js', 'window.QUIZ=' + jsonText(data) + ';\n');
-  const old = [];
-  for await (const n of media.keys()) if (NAME.test(n) && !used.includes(n)) old.push(n);
+  const old = [], named = usedNames(data);
+  for await (const n of media.keys()) if (NAME.test(n) && !named.includes(n)) old.push(n);
   for (const n of old) await media.removeEntry(n);
 }
 /* nie in einen Ordner mit fremdem Inhalt schreiben: dann dort einen Unterordner anlegen */
@@ -127,9 +129,10 @@ async function readFolder(dir) {
     for (const n of usedNames(data)) {
       try {
         const file = await (await media.getFileHandle(n)).getFile();
+        if (!file.size) throw new Error('leer');
         const type = Object.keys(EXT).find(t => EXT[t] === n.split('.').pop()) || 'application/octet-stream';
         MEDIA.set(n, await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(new Blob([file], { type })); }));
-      } catch (e) { alert('Datei fehlt im Ordner: media/' + n); }
+      } catch (e) { alert('Datei fehlt oder ist nicht lesbar: media/' + n); }
     }
   }
   return data;
