@@ -1,24 +1,10 @@
-function removeClass(selector, cls){
-    var doms = document.querySelectorAll(selector);
-    for(var i = 0; i < doms.length; i++){
-        doms[i].classList.remove(cls);
-    }
+function debounce(func, wait){
+    var timeout;
+    return function(){
+        clearTimeout(timeout);
+        timeout = setTimeout(func, wait);
+    };
 }
-
-function debounce(func, wait, immediate) {
-	var timeout;
-	return function() {
-		var context = this, args = arguments;
-		var later = function() {
-			timeout = null;
-			if (!immediate) func.apply(context, args);
-		};
-		var callNow = immediate && !timeout;
-		clearTimeout(timeout);
-		timeout = setTimeout(later, wait);
-		if (callNow) func.apply(context, args);
-	};
-};
 
 function ready(fn) {
   if (document.readyState != 'loading' && document.body){
@@ -28,88 +14,32 @@ function ready(fn) {
   }
 }
 
-function shrink_in_place($cell, max_font_size, min_font_size){
-    var div = $cell;
-    var font_size = max_font_size;
+/* größte Schrift zwischen min und max, bei der nichts überläuft */
+function shrink_in_place(el, max, min){
+    var lo = min, hi = max;
+    while(lo < hi){
+        var mid = Math.ceil((lo + hi) / 2);
+        el.style.fontSize = mid + "px";
+        if(el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight){ hi = mid - 1; } else { lo = mid; }
+    }
+    el.style.fontSize = lo + "px";
+}
 
-    var a = {length: max_font_size+1}
-    var font_size = binarySearch(a, function(el, array, font_size){
-        div.style.fontSize = font_size + "px";
-        var isHorizontalScrollbar= div.scrollWidth>div.clientWidth;
-        var isVerticalScrollbar = div.scrollHeight>div.clientHeight;
-        var overflows = isHorizontalScrollbar || isVerticalScrollbar;
-        return overflows
+/* Klicks und Tasten auch für später erzeugte Elemente */
+function on(names, selector, handler){
+    names.split(" ").forEach(function(name){
+        document.addEventListener(name, function(e){
+            var target = e.target.closest && e.target.closest(selector);
+            if(target){ handler.call(target, e); }
+        });
     });
-    font_size = font_size - 1
-
-    font_size = Math.max(min_font_size, Math.min(font_size, max_font_size));
-
-    div.style.fontSize = font_size + "px";
-    return font_size;
-
 }
-
-function binarySearch(array, pred) {
-    var lo = -1, hi = array.length;
-    while (1 + lo < hi) {
-        var mi = lo + ((hi - lo) >> 1);
-        if (pred(array[mi], array, mi)) {
-            hi = mi;
-        } else {
-            lo = mi;
-        }
-    }
-    return hi;
-}
-
-function matches(el, selector) {
-      return (el.matches || el.matchesSelector || el.msMatchesSelector || el.mozMatchesSelector || el.webkitMatchesSelector || el.oMatchesSelector).call(el, selector);
-}
-
-function indexInParent(child) {
-	var i = 0;
-	while( (child = child.previousElementSibling) != null ) {
-	  i++;
-	}
-	return i;
-}
-
-function on(eventName, elementSelector, handler, extra){
-    var names = eventName.split(" ");
-    for(var i = 0; i < names.length; i++){
-        var eventName = names[i];
-        document.addEventListener(eventName, function(e) {
-            for (var target = e.target; target && target != this; target = target.parentNode) {
-                if (matches(target, elementSelector)) {
-                    handler.call(target, e);
-                    break;
-                }
-            }
-        }, extra || false);
-    }
-}
-
-function closest(element, selector){
-    do {
-        if(matches(element, selector)){
-            return element;
-        }
-    } while(element = element.parentElement);
-    return null;
-}
-
 ;
-var modal = function(){}
+var modal = {}
 
         var game = {}
-        var mode = "play"
-        var grid = null;
         var current_cell = null;
-        try {
-            var do_autoplay = parseInt(window.localStorage.getItem("autoplay"))
-        } catch (e) {
-        }
-        do_autoplay = false;
+        var do_autoplay = false; // Alt+A
 
         function getCurrentState(){
             var teams = [];
@@ -176,8 +106,7 @@ function resize(){
 }
 
         ready(function(){
-            grid = document.querySelectorAll(".grid")[0];
-            window.addEventListener("resize", debounce(resize, 100, false));
+            window.addEventListener("resize", debounce(resize, 100));
             resize();
             renderState(initial_state);
             document.getElementById("team-chooser").focus();
@@ -186,7 +115,7 @@ function resize(){
             var active_team = null;
 
             function deactiveTeamOnNextClick(e){
-                var t = closest(e.target, ".team");
+                var t = e.target.closest(".team");
                 if(t == null || t != active_team){
                     deactiveTeam();
                 }
@@ -223,19 +152,14 @@ function resize(){
                 var on_cell = false;
                 var on_input = false;
                 if(document.activeElement){
-                    on_cell = matches(document.activeElement, ".grid-row-questions .grid-cell");
-                    on_input = matches(document.activeElement, "*[role='textbox']");
+                    on_cell = document.activeElement.matches(".grid-row-questions .grid-cell");
+                    on_input = document.activeElement.matches("*[role='textbox']");
                 }
                 var clickable = on_cell && !document.activeElement.classList.contains('empty');
 
                 if(e.altKey && e.keyCode == 65){
                     do_autoplay = !do_autoplay;
                     alert("Automatische Wiedergabe ist " + (do_autoplay ? "an" : "aus"))
-                    try {
-                        window.localStorage.setItem("autoplay", do_autoplay ? "1" : "0")
-                    } catch (e) {
-
-                    }
                 }
 
                 if(!on_input && ((e.keyCode >= 96 && e.keyCode <= 105) || (e.keyCode >=48 && e.keyCode <= 57))){
@@ -270,9 +194,7 @@ function resize(){
                 } else if(on_cell){
                     if((e.keyCode == ENTER || e.keyCode == SPACE) && clickable){
                         e.preventDefault();
-                        var event = document.createEvent('HTMLEvents');
-                        event.initEvent('click', true, false);
-                        document.activeElement.dispatchEvent(event);
+                        document.activeElement.click();
                     } else if(e.keyCode == LEFT){
                         e.preventDefault();
                         if(document.activeElement.previousElementSibling){
@@ -285,25 +207,25 @@ function resize(){
                         }
                     } else if(e.keyCode == UP){
                         e.preventDefault();
-                        var my_col = indexInParent(document.activeElement);
+                        var my_col = [].indexOf.call(document.activeElement.parentElement.children, document.activeElement);
                         var previous_row = document.activeElement.parentElement.previousElementSibling;
-                        if(previous_row && previous_row.children[my_col] && matches(previous_row.children[my_col], ".grid-row-questions .grid-cell")){
+                        if(previous_row && previous_row.children[my_col] && previous_row.children[my_col].matches(".grid-row-questions .grid-cell")){
                             previous_row.children[my_col].focus();
                         }
                     } else if(e.keyCode == DOWN){
                         e.preventDefault();
-                        var my_col = indexInParent(document.activeElement);
+                        var my_col = [].indexOf.call(document.activeElement.parentElement.children, document.activeElement);
                         var next_row = document.activeElement.parentElement.nextElementSibling;
-                        if(next_row && next_row.children[my_col] && matches(next_row.children[my_col], ".grid-row-questions .grid-cell")){
+                        if(next_row && next_row.children[my_col] && next_row.children[my_col].matches(".grid-row-questions .grid-cell")){
                             next_row.children[my_col].focus();
                         }
                     }
                 }
             }, false);
 
-            var debouncedSaveState = debounce(saveState, 100, false)
+            var debouncedSaveState = debounce(saveState, 100);
 
-            on("keyup change input blur focus", "#teams .name, #teams .points", debouncedSaveState);
+            on("keyup change input", "#teams .name, #teams .points", debouncedSaveState);
 
             on("click", "#re-init", function(e){
                 e.preventDefault();
@@ -351,7 +273,7 @@ function resize(){
             })
 
             function handlePoints(e){
-                var $team = closest(this, ".team");
+                var $team = this.closest(".team");
                 var $points = $team.querySelectorAll(".points")[0];
                 var points = parseInt($points.innerText, 10);
                 if(isNaN(points)){
@@ -452,7 +374,7 @@ initial_state = {"page": "menu"}
                 t.querySelectorAll(".name")[0].textContent = "Spieler " + (i+1)
                 t.querySelectorAll(".points")[0].textContent = "0"
             }
-            removeClass(".inert", "inert");
+            document.querySelectorAll(".inert").forEach(function(c){ c.classList.remove("inert"); });
             document.querySelectorAll("[data-double]").forEach(function(c){ c.removeAttribute("data-double"); });
             document.querySelectorAll('[aria-label="Beantwortet"]').forEach(function(c){ c.setAttribute("aria-label", c.querySelector(".cell-inner").textContent); });
         } else { // coming just restore
@@ -612,7 +534,7 @@ initial_state = {"page": "menu"}
     }
 
     modal.show = function(cell, no_push_state){
-        removeClass(".active-question", "active-question");
+        document.querySelectorAll(".active-question").forEach(function(c){ c.classList.remove("active-question"); });
         cell.classList.add("active-question");
 
         var row = cell.getAttribute("data-row");

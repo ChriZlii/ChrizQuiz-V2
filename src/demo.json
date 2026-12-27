@@ -27,7 +27,7 @@
     },
     {
      "q": "<p>Nennt in 15 Sekunden 3 Farben.</p>",
-     "a": "<p>Zum Beispiel: Rot, Blau, Grün</p><p><small>Die Uhr lief erst, nachdem die gelbe Einblendung weg war.</small></p>",
+     "a": "<p>Zum Beispiel: Rot, Blau, Grün</p><p><small>Die Uhr lief erst, nachdem die Einblendung weg war.</small></p>",
      "ann": true
     },
     {

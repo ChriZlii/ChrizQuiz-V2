@@ -28,7 +28,7 @@ function render(){
    const has=cell.q||cell.a, inner=el('div','inner',toView(cell.q||cell.a));
    if(!has){inner.textContent=row.points;inner.classList.add('empty');inner.dataset.row=r}
    inner.querySelectorAll('img').forEach(i=>i.draggable=false);
-   d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Gelbe Einblendung vor der Frage';d.append(t)}if(cell.x){const t=el('div','','★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
+   d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Einblendung vor der Frage';d.append(t)}if(cell.x){const t=el('div','','★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
    d.onclick=()=>openCell(r,c);
    d.ondragstart=e=>e.dataTransfer.setData('text/cell',r+','+c);
    d.ondragover=e=>e.preventDefault();
@@ -227,7 +227,7 @@ function showHelp(){
   ['⏱ Timer','Legt die Zeit fest. Du kannst auch „45 Sekunden“ in die Frage schreiben.'],
   ['🔗 / Σ / &lt;/&gt;','Link einfügen, Sonderzeichen einfügen oder den HTML-Code bearbeiten.'],
   ['Überraschung','Legt eine bestimmte Überraschung fest auf dieses Feld. Im Raster erscheint ein ★.'],
-  ['Zwei Haken','„Es dürfen alle mitspielen“ und „Du hast X Sekunden Zeit“ zeigen vor der Frage eine gelbe Tafel. Der Timer startet erst nach dem Wegklicken.']])
+  ['Zwei Haken','„Es dürfen alle mitspielen“ und „Du hast X Sekunden Zeit“ zeigen vor der Frage eine Tafel. Der Timer startet erst nach dem Wegklicken.']])
  +list('Felder verschieben und löschen',['Ein Feld mit der Maus auf ein anderes ziehen. Die beiden tauschen den Platz.','Die Pfeile an Zeilen und Spalten verschieben sie. Der Papierkorb löscht.'],'ul')
  +table('Die vier Überraschungen',[
   ['Doppelte Punkte','Wer richtig antwortet, bekommt doppelt. Auf einem goldenen Feld gibt es das Dreifache.'],
@@ -237,7 +237,7 @@ function showHelp(){
   ['Ablauf','Vor der Frage erscheint eine Tafel. Klick oder Leertaste schließt sie. Erst dann läuft ein Timer.']])
  +list('Beim Spielen',['Zuerst die Zahl der Spieler wählen.','Die Übersicht der Überraschungen erscheint. Ein Klick schließt sie.','Punkte vergeben, <b>solange die Frage offen ist</b>. Minus zieht dann die Hälfte ab. Bei geschlossener Frage zählt jeder Klick 100.','Die letzten Fragen werden gold und zählen doppelt.','Tasten: <b>Leertaste</b> zeigt die Lösung. <b>Esc</b> schließt die Frage. <b>T</b> stoppt den Timer.','<b>🎲 Zufall</b> wählt ein offenes Feld aus.'],'ul')
  +table('Dein Quizmaster-Fenster',[
-  ['Quizmaster','Der gelbe Knopf rechts im Spiel. Er öffnet dein Fenster mit allen Lösungen. Erlaube dafür Pop-ups.'],
+  ['Quizmaster','Der Knopf rechts im Spiel. Er öffnet dein Fenster mit allen Lösungen. Erlaube dafür Pop-ups.'],
   ['↶ Punkte zurück','Korrigiert Fehlklicks.'],
   ['klaut / beklauen','Beim Klauen zuerst die Person anklicken, die klaut. Dann die, der etwas weggenommen wird. Sonst „Niemand klaut“.'],
   ['Überraschungen an/aus','Schaltet die Überraschungen ab.'],

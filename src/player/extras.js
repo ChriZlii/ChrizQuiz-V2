@@ -16,14 +16,17 @@ var CSS='body{margin:0;padding:12px;background:#151b4b;color:#fff;font:15px Verd
 +'.pm span{display:inline-block;width:45%;font:bold 30px/36px monospace;cursor:pointer;user-select:none}.pm .plus{color:#2da94e}.pm .minus{color:#f00}'
 +'table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{border:1px solid #000;padding:4px;vertical-align:top;font-size:12px}'
 +'td{background:#2a3698;cursor:pointer;overflow-wrap:anywhere}td:hover{outline:2px solid #ff0}td.done{opacity:.35}td.dbl{background:#d4a017;color:#000}td.rnd{outline:5px solid #ff0;outline-offset:-5px}td.dbl.rnd{outline-color:#fff}td.blink{animation:b .5s steps(1) infinite}@keyframes b{50%{outline-color:transparent}}td img,td video,td audio,td .q{display:none}td p{margin:2px 0}';
-var groups=function(){return $$('.grid-row-questions .grid-cell').filter(function(c){return !c.querySelector('.cell').classList.contains('inert')})};
+// Felder mit Frage, und davon die noch nicht gespielten
+function cells(){return $$('.grid-row-questions .grid-cell')}
+function filled(){return cells().filter(function(c){return !c.querySelector('.cell').classList.contains('inert')})}
+function openCells(){return filled().filter(function(c){return !c.classList.contains('inert')})}
+function goldLimit(){return Math.max($$('.cat-cell').length,$$('.grid-row-questions').length)}
 document.addEventListener('click',function(e){
  var c=e.target.closest&&e.target.closest('.grid-row-questions .grid-cell');if(!c)return;
- var left=groups().filter(function(x){return !x.classList.contains('inert')}).length;
- if(!c.classList.contains('inert')&&left<=Math.max($$('.cat-cell').length,$$('.grid-row-questions').length))c.setAttribute('data-double','1');
+ var left=openCells().length;
+ if(!c.classList.contains('inert')&&left<=goldLimit())c.setAttribute('data-double','1');
  setTimeout(function(){if(c.hasAttribute('data-double')){var t=document.getElementById('question-title');if(t.textContent.indexOf('DOPPELT')<0)t.textContent+=' – DOPPELTE PUNKTE';sig=''}},0);
 },true);
-function cells(){return $$('.grid-row-questions .grid-cell')}
 function part(c,s){var e=c.querySelector(s);return e?e.innerHTML:''}
 function short(html){var d=document.createElement('div');d.innerHTML=html.replace(/<br>|<\/p>/g,' $&');$$('img,video,audio,iframe',d).forEach(function(x){x.remove()});return d.textContent.trim()}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
@@ -46,8 +49,8 @@ function banner(){
 }
 setInterval(function(){
  if(inMenu()||modal.is_open)return;
- var open=groups().filter(function(c){return !c.classList.contains('inert')});
- var on=open.length>0&&open.length<=Math.max($$('.cat-cell').length,$$('.grid-row-questions').length);
+ var open=openCells();
+ var on=open.length>0&&open.length<=goldLimit();
  cells().forEach(function(c){c.classList.toggle('dbl',on&&open.indexOf(c)>=0)});
  if(on&&!told)banner();
  told=on;
@@ -60,7 +63,7 @@ function show(){sig='';if(w&&!w.closed)draw()}
 function unpick(){clearTimeout(roller);roller=null;picked=null;cells().forEach(function(c){c.classList.remove('rnd','blink')})}
 function roll(){
  if(inMenu()||modal.is_open||roller)return;
- var open=groups().filter(function(c){return !c.classList.contains('inert')});
+ var open=openCells();
  if(!open.length)return;
  unpick();if(document.activeElement)document.activeElement.blur();
  var n=0,total=28+Math.floor(Math.random()*8),cur=null;
@@ -90,16 +93,20 @@ tb.style.cssText='position:fixed;right:20px;top:70px;z-index:2500;display:none;m
 document.body.appendChild(tb);
 tb.addEventListener('click',function(e){e.stopPropagation();tb.blur();startStop()});
 var gate=null;
+var FULL='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+function openGate(title,text,textSize,cls){
+ gate=document.createElement('div');gate.id='x-gate';if(cls)gate.className=cls;
+ gate.style.cssText=FULL+'z-index:2950;background:var(--ov-bg)';
+ gate.innerHTML='<div style="background:var(--hl-bg);color:var(--hl-fg);padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font-family:var(--font)"><div style="font-size:5vw;font-weight:bold"></div><div style="font-size:'+textSize+';margin-top:2vh"></div><div style="font-size:1.7vw;margin-top:5vh;opacity:.7">Klicken oder Leertaste, dann geht es los</div></div>';
+ var l=gate.firstChild.children;l[0].textContent=title;l[1].textContent=text;
+ gate.addEventListener('click',function(e){e.stopPropagation();gateClose()});
+ document.body.appendChild(gate);
+}
 var secLabel=function(s){return s>=60&&s%60===0?(s/60===1?'1 Minute':s/60+' Minuten'):s+' Sekunden'};
 function gateOpen(c,secs){
  var all=c.hasAttribute('data-all'),ann=c.hasAttribute('data-ann');
  var time=ann&&secs?(all?'Ihr habt ':'Du hast ')+secLabel(secs)+' Zeit!':'';
- gate=document.createElement('div');gate.id='x-gate';
- gate.style.cssText='position:fixed;inset:0;z-index:2950;background:var(--ov-bg);display:flex;align-items:center;justify-content:center;cursor:pointer';
- gate.innerHTML='<div style="background:var(--hl-bg);color:var(--hl-fg);padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font-family:var(--font)"><div style="font-size:5vw;font-weight:bold"></div><div style="font-size:3.6vw;margin-top:2vh"></div><div style="font-size:1.7vw;margin-top:5vh;opacity:.7">Klicken oder Leertaste, dann geht es los</div></div>';
- var l=gate.firstChild.children;l[0].textContent=all?'Es dürfen alle mitspielen!':(time||'Gleich geht’s los!');l[1].textContent=all?time:'';
- gate.addEventListener('click',function(e){e.stopPropagation();gateClose()});
- document.body.appendChild(gate);
+ openGate(all?'Es dürfen alle mitspielen!':(time||'Gleich geht’s los!'),all?time:'','3.6vw');
 }
 function gateClose(start){
  if(!gate)return;gate.remove();gate=null;
@@ -163,12 +170,7 @@ function say(title,text,ms){
 var XS=(window.XCFG&&window.XCFG.steal)||500,XR=(window.XCFG&&window.XCFG.robin)||300;
 function xGate(title,text){
  gateClose(false);
- gate=document.createElement('div');gate.id='x-gate';gate.className='x-msg';
- gate.style.cssText='position:fixed;inset:0;z-index:2950;background:var(--ov-bg);display:flex;align-items:center;justify-content:center;cursor:pointer';
- gate.innerHTML='<div style="background:var(--hl-bg);color:var(--hl-fg);padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font-family:var(--font)"><div style="font-size:5vw;font-weight:bold"></div><div style="font-size:2.6vw;margin-top:2vh"></div><div style="font-size:1.7vw;margin-top:5vh;opacity:.7">Klicken oder Leertaste, dann geht es los</div></div>';
- var l=gate.firstChild.children;l[0].textContent=title;l[1].textContent=text;
- gate.addEventListener('click',function(e){e.stopPropagation();gateClose()});
- document.body.appendChild(gate);sig='';tick();
+ openGate(title,text,'2.6vw','x-msg');sig='';tick();
 }
 var X={
  dbl:['🎉 Doppelte Punkte!','Wer richtig antwortet, bekommt die doppelten Punkte.'],
@@ -192,8 +194,8 @@ setInterval(function(){
  if(inMenu()){if(introDone||document.getElementById('x-intro')){introDone=false;stealOn=false;thief=null;var i=document.getElementById('x-intro');if(i)i.remove()}return}
  if(introDone)return;introDone=true;
  cells().forEach(function(c){['data-x','data-xused','data-xon'].forEach(function(a){c.removeAttribute(a)})});
- var all=cells().filter(function(c){return !c.querySelector('.cell').classList.contains('inert')});
- var open=all.filter(function(c){return !c.classList.contains('inert')&&!c.hasAttribute('data-all')&&!c.hasAttribute('data-ann')});
+ var all=filled();
+ var open=openCells().filter(function(c){return !c.hasAttribute('data-all')&&!c.hasAttribute('data-ann')});
  var fresh=all.every(function(c){return !c.classList.contains('inert')});
  var old=null;if(!fresh){try{old=JSON.parse(localStorage.getItem(XK))}catch(e){}}
  if(old){Object.keys(old).forEach(function(id){var c=document.getElementById(id);if(c){c.setAttribute('data-x',old[id][0]);if(old[id][1])c.setAttribute('data-xused','1')}})}
@@ -318,7 +320,7 @@ function draw(){
  if(inMenu())now='<h2>Starte im Hauptfenster zuerst das Spiel.</h2>';
  else if(open&&act){
   var col=+act.getAttribute('data-col'),cat=$$('.cat-cell')[col].textContent;
-  now='<h2>'+esc(cat)+' für '+esc(act.getAttribute('aria-label')==='Beantwortet'?act.querySelector('.cell-inner').textContent:act.getAttribute('aria-label'))+(act.hasAttribute('data-double')?' – DOPPELTE PUNKTE':'')+'</h2>'+(gate?'<p><button data-a="gate" style="background:var(--hl-bg);font-weight:bold">▶ Gelbe Einblendung wegklicken und starten</button></p>':'')+(total?'<p><b id="tm" style="font-size:40px;margin-right:14px">'+tlabel()+'</b><button id="tgo" data-a="tstart">'+(running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> <button data-a="treset">↺ Neu</button></p>':'')+'<div class="two"><div><b>Frage</b>'+part(act,'.front')+'</div><div class="sol"><b>Lösung</b>'+part(act,'.back')+'</div></div><p><button data-a="reveal"'+(shown?' disabled':'')+'>Lösung aufdecken (Leertaste)</button> <button data-a="close">Frage schließen (Esc)</button></p>';
+  now='<h2>'+esc(cat)+' für '+esc(act.getAttribute('aria-label')==='Beantwortet'?act.querySelector('.cell-inner').textContent:act.getAttribute('aria-label'))+(act.hasAttribute('data-double')?' – DOPPELTE PUNKTE':'')+'</h2>'+(gate?'<p><button data-a="gate" style="background:var(--hl-bg);font-weight:bold">▶ Einblendung wegklicken und starten</button></p>':'')+(total?'<p><b id="tm" style="font-size:40px;margin-right:14px">'+tlabel()+'</b><button id="tgo" data-a="tstart">'+(running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> <button data-a="treset">↺ Neu</button></p>':'')+'<div class="two"><div><b>Frage</b>'+part(act,'.front')+'</div><div class="sol"><b>Lösung</b>'+part(act,'.back')+'</div></div><p><button data-a="reveal"'+(shown?' disabled':'')+'>Lösung aufdecken (Leertaste)</button> <button data-a="close">Frage schließen (Esc)</button></p>';
  } else now='<h2>Keine Frage offen. Klick unten auf ein Feld.</h2><button data-a="roll"'+(roller?' disabled':'')+'>🎲 Zufall</button>'+(picked?' <button data-a="openpick">Gewählte Frage öffnen</button>':'');
  var t=inMenu()?'':'<div class="teams">'+teams().map(function(x,i){return'<div class="team"><div class="name" contenteditable="true" data-f="name" data-i="'+i+'">'+esc(x.querySelector('.name').textContent)+'</div><div class="points" contenteditable="true" data-f="points" data-i="'+i+'">'+esc(x.querySelector('.points').textContent)+'</div><div class="pm"><span class="plus" data-a="plus" data-i="'+i+'">+</span><span class="minus" data-a="minus" data-i="'+i+'">-</span></div>'+jokers(x,i)+'</div>'}).join('')+'</div>';
  var rows=$$('.grid-row-questions'),h='<table><tr>'+$$('.cat-cell').map(function(c){return'<th>'+esc(c.textContent)+'</th>'}).join('')+'</tr>',n=0;
@@ -364,5 +366,4 @@ window.addEventListener('pagehide',function(){if(w&&!w.closed)w.close()});
   if(a.bxSpeed)return;a.bxSpeed=1;a.defaultPlaybackRate=a.playbackRate=parseFloat(a.getAttribute('data-speed'))||1;
  })}
  new MutationObserver(apply).observe(document.getElementById('question-modal'),{childList:true,subtree:true});apply();
- setInterval(function(){if(!modal.is_open)Array.prototype.forEach.call(document.querySelectorAll('#question-modal audio,#question-modal video'),function(a){a.pause()})},300);
 })();

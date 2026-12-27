@@ -128,7 +128,7 @@ async function quizFolder(dir, name) {
 async function readFolder(dir) {
   const data = checkQuiz(await readQuizJs(dir));
   if (usedNames(data).length) {
-    const media = await dir.getDirectoryHandle('media');
+    const media = await dir.getDirectoryHandle('media').catch(() => null); /* fehlt er, wird jede Datei gemeldet */
     for (const n of usedNames(data)) {
       try {
         const file = await (await media.getFileHandle(n)).getFile();

@@ -90,6 +90,12 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.strictEqual(await js(`!!document.getElementById('hint')`), false);
   });
 
+  await test('Ordner ohne media-Unterordner lässt sich trotzdem öffnen', async () => {
+    assert.strictEqual(await js(`(async()=>{window.alert=()=>{}; const d=fakeDir(); await writeFolder(d,data); d.dirs.delete('media');
+      data.rows[0].cells[0].q='<img src="media/0123456789abcdef-1.png">'; const h=await d.getFileHandle('quiz.js'), w=await h.createWritable(); await w.write('window.QUIZ='+JSON.stringify(data)+';'); await w.close();
+      return (await readFolder(d)).rows.length})()`), 5);
+  });
+
   await test('Ordner mit fremdem Inhalt bekommt einen Unterordner', async () => {
     assert.deepStrictEqual(await js(`(async()=>{const d=fakeDir(); await d.getFileHandle('wichtig.txt',{create:true}); const s=await quizFolder(d,'Mein_Quiz'); return [s!==d,[...d.dirs.keys()]]})()`), [true, ['Mein_Quiz']]);
   });
@@ -213,6 +219,64 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await key('Escape', 27);
     await key('2', 50, 'Digit2'); await key('ArrowUp', 38);
     assert.deepStrictEqual((await state()).teams, ['0', '100', '0']);
+  });
+
+  /* Spielabend: Überraschungen, Timer, Stichfrage, Siegerehrung, Quizmaster-Fenster */
+  const party = async () => {
+    await fresh();
+    const file = write('spiel/party.html', await js(`data=emptyQuiz(5,3); data.title='Party'; data.cats=['A','B','C','D','E']; data.x={steal:500,robin:300,rest:false};
+      data.rows.forEach((r,i)=>r.cells.forEach((c,j)=>{c.q='<p>Frage '+i+j+'</p>';c.a='<p>Antwort '+i+j+'</p>'}));
+      ['steal','robin','duel','dbl'].forEach((k,j)=>data.rows[0].cells[j].x=k);
+      data.rows[1].cells[0].ann=true; data.rows[1].cells[0].q='<p>Schnell, 2 Sekunden</p>'; data.rows[1].cells[1].q='<p>9 Sekunden</p>'; fileHTML(data)`));
+    await load(file); await js('localStorage.clear()'); await startGame(file);
+    await js(`document.getElementById('qm-open').click()`); await sleep(500);
+  };
+  const QM = `document.getElementById('qm-frame').contentDocument`;
+  const qm = async sel => { await js(`${QM}.querySelector('${sel}').click()`); await sleep(500); };
+  const points = async () => (await state()).teams;
+  const setPoints = list => js(`${JSON.stringify(list)}.forEach((v,i)=>document.querySelectorAll('#teams .points')[i].textContent=v)`);
+  const gateText = () => js(`document.getElementById('x-gate')?.textContent || ''`);
+  const closeGate = async () => { await key(' ', 32, 'Space'); await sleep(300); };
+  const timer = () => js(`document.getElementById('qm-timer').textContent`);
+
+  await test('Überraschungen: Robin Hood, Klauen, Doppelte Punkte, Duell', async () => {
+    await party(); await setPoints([900, 0, 100]);
+    await openCell('cell-0-1'); assert.match(await gateText(), /Robin Hood.*Spieler 1 gibt Spieler 2 300 Punkte/);
+    assert.deepStrictEqual(await points(), ['600', '300', '100']);
+    await closeGate(); assert.strictEqual(await gateText(), ''); await key('Escape', 27);
+    await openCell('cell-0-0'); assert.match(await gateText(), /500 Punkte klauen/); await closeGate(); await sleep(400);
+    await qm('[data-a=steal][data-i="1"]'); await qm('[data-a=steal][data-i="0"]');
+    assert.deepStrictEqual(await points(), ['100', '800', '100']);
+    await key('Escape', 27); await openCell('cell-0-3'); assert.match(await gateText(), /Doppelte Punkte/); await closeGate();
+    await js(`document.querySelector('#teams .plus').click()`); assert.strictEqual((await points())[0], '300');
+    await key('Escape', 27); await openCell('cell-0-2'); assert.match(await gateText(), /Duell/);
+  });
+
+  await test('Timer: Tafel vor der Frage, Ablauf, Stoppen mit T', async () => {
+    await party();
+    await openCell('cell-1-0'); assert.match(await gateText(), /Du hast 2 Sekunden Zeit/); await sleep(1300); assert.strictEqual((await timer()).trim(), '2'); /* steht, solange die Tafel da ist; ▶ ist ein Symbol */
+    await closeGate(); await sleep(2600); assert.strictEqual(await timer(), 'Zeit um!');
+    await key('Escape', 27); await openCell('cell-1-1'); await key('t', 84, 'KeyT'); const stopped = await timer(); await sleep(1500); assert.strictEqual(await timer(), stopped);
+  });
+
+  await test('Quizmaster-Fenster: Lösung sehen, aufdecken, Punkte geben', async () => {
+    await party(); await openCell('cell-2-0'); await sleep(400);
+    assert.match(await js(`${QM}.getElementById('now').textContent`), /A für 300.*Frage 20.*Antwort 20/);
+    await qm('[data-a=reveal]'); assert.strictEqual((await state()).answer, true);
+    await qm('.teams [data-a=plus][data-i="2"]'); assert.deepStrictEqual(await points(), ['0', '0', '300']);
+    await qm('[data-a=close]'); assert.strictEqual((await state()).open, false);
+  });
+
+  await test('Stichfrage und Siegerehrung', async () => {
+    await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
+    await setPoints([200, 200, 100]); await sleep(500);
+    await qm('[data-a=tie]');
+    await js(`[1600,100].forEach((v,i)=>{const d=${QM}, e=d.querySelectorAll('[data-f=guess]')[i]; e.value=v; e.dispatchEvent(new d.defaultView.Event('input',{bubbles:true}))})`);
+    await qm('[data-a=tsolve]');
+    assert.match(await js(`document.getElementById('x-tie').textContent`), /Lösung: 1665.*Spieler 1: 1600.*Spieler 2: 100/);
+    await qm('[data-a=tclose]'); await qm('[data-a=win]'); await sleep(5500);
+    const text = await js(`document.getElementById('x-win').textContent`);
+    assert.match(text, /3\. Platz: Spieler 3 \(100\).*2\. Platz: Spieler 2 \(200\).*1\. Platz: Spieler 1 \(200\)/);
   });
 
   /* Fehler aus dem Audit; jeder Fall beginnt mit leerem Spielstand */
