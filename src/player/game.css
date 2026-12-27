@@ -52,9 +52,7 @@ a { color: inherit; }
 
 #teams { display: flex; align-items: stretch; gap: 1.4vmin; padding: 0 1.6vmin 1.6vmin; position: relative; z-index: 2000; }
 #teams > div { gap: 1.4vmin; padding: 4px; }
-.menu-picker { display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; padding: 0 .9vmin; border-radius: 12px; background: var(--card); border: 2px solid var(--card-line); color: var(--muted); text-decoration: none; font-size: 0; }
-.menu-picker br { display: none; }
-.menu-picker::after { content: "Menü"; font-size: max(12px, 1.8vh); }
+.menu-picker { display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; padding: 0 .9vmin; border-radius: 12px; background: var(--card); border: 2px solid var(--card-line); color: var(--muted); text-decoration: none; font-size: max(12px, 1.8vh); }
 .team { min-width: 15vmin; text-align: center; background: var(--card); border: 2px solid var(--card-line); border-radius: var(--radius); padding: .8vmin 1.4vmin; box-shadow: var(--shadow); }
 .team .name { font-size: max(16px, 2.6vh); font-weight: 600; color: var(--muted); white-space: nowrap; outline: 0; }
 .team .points { font-size: max(24px, 4.8vh); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; outline: 0; }

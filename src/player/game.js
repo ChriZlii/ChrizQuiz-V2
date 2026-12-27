@@ -222,7 +222,7 @@ function resize(){
 
                 if(e.altKey && e.keyCode == 65){
                     do_autoplay = !do_autoplay;
-                    alert("Autoplay is " + (do_autoplay ? "on" : "off"))
+                    alert("Automatische Wiedergabe ist " + (do_autoplay ? "an" : "aus"))
                     try {
                         window.localStorage.setItem("autoplay", do_autoplay ? "1" : "0")
                     } catch (e) {
@@ -312,7 +312,7 @@ function resize(){
 
             on("click", "#re-init", function(e){
                 e.preventDefault();
-                if(confirm("This will clear the scores and team names, and start a new game. Click OK if you want to do this")){
+                if(confirm("Punkte und Teamnamen werden gelöscht und ein neues Spiel beginnt. Mit OK bestätigen.")){
                     clearState();
                     game.init(true);
                 }
@@ -360,7 +360,7 @@ function resize(){
                 var $points = $team.querySelectorAll(".points")[0];
                 var points = parseInt($points.innerText, 10);
                 if(isNaN(points)){
-                    alert("Error! The score for this team is not a number. You need to edit the score and change it to a number.");
+                    alert("Der Punktestand dieses Teams ist keine Zahl. Bitte trage eine Zahl ein.");
                     return
                 }
                 var active_question = document.querySelectorAll(".active-question .cell-inner")[0];
@@ -386,7 +386,7 @@ function resize(){
 initial_state = {"page": "menu"}
 
     try {
-        history.replaceState(initial_state, "JeopardyLabs")
+        history.replaceState(initial_state, "Quiz")
     } catch (e) {}
 
     game.first_render = true;
@@ -397,7 +397,7 @@ initial_state = {"page": "menu"}
         if(isNaN(val)){
             val = 0
             do {
-                var n = prompt("Enter the number of teams you have");
+                var n = prompt("Wie viele Teams spielen?");
                 val = parseInt(n, 10) || 0;
             } while(val <= 0);
         }
@@ -441,7 +441,7 @@ initial_state = {"page": "menu"}
                 for(var id in inerts){
                     try {
                         document.getElementById(id).classList.add("inert");
-                        document.getElementById(id).setAttribute("aria-label", "Answered");
+                        document.getElementById(id).setAttribute("aria-label", "Beantwortet");
                     } catch (e) {
                         continue;
                     }
@@ -461,7 +461,7 @@ initial_state = {"page": "menu"}
         resize()
 
         try {
-            history.pushState({"page": "game"}, "JeopardyLabs");
+            history.pushState({"page": "game"}, "Quiz");
         } catch (e) {}
 
         game.first_render = false;
@@ -492,7 +492,7 @@ initial_state = {"page": "menu"}
             if(teams > 10){
                 var opt = document.createElement("option");
                 opt.setAttribute("value", teams);
-                opt.textContent = teams + " teams"
+                opt.textContent = teams + " Spieler"
                 chooser.insertBefore(opt, document.getElementById("last-option"));
             }
             document.getElementById("team-chooser").value = teams;
@@ -570,7 +570,7 @@ initial_state = {"page": "menu"}
         document.querySelectorAll(".active-question")[0].classList.add("inert");
 
         if(current_cell){
-            current_cell.setAttribute("aria-label", "Answered");
+            current_cell.setAttribute("aria-label", "Beantwortet");
         }
 
         autoplay('#question-modal .question')
@@ -616,7 +616,7 @@ initial_state = {"page": "menu"}
         var col = cell.getAttribute("data-col");
         var category = document.querySelectorAll(".grid-row-cats .cat-cell")[col].innerText;
         var points = cell.querySelectorAll(".cell-inner")[0].innerText;
-        document.querySelectorAll("#question-title")[0].innerText = category + " for " + points
+        document.querySelectorAll("#question-title")[0].innerText = category + " für " + points
 
         var div_modal = document.getElementById('question-modal')
     div_modal.style.display = "flex";
@@ -636,7 +636,7 @@ initial_state = {"page": "menu"}
 
         if(!no_push_state){
             try {
-                history.pushState({"page": "slide", "cell": cell.getAttribute("id")}, "JeopardyLabs");
+                history.pushState({"page": "slide", "cell": cell.getAttribute("id")}, "Quiz");
             } catch (e) {
 
             }

@@ -176,7 +176,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     const file = await plain('spiel/a.html');
     await startGame(file); await openCell('cell-0-1');
     let s = await state();
-    assert.deepStrictEqual([s.open, s.answer, s.title.replace(/\s+/g, ' ')], [true, false, 'Luft for 100']);
+    assert.deepStrictEqual([s.open, s.answer, s.title.replace(/\s+/g, ' ')], [true, false, 'Luft für 100']);
     await key(' ', 32, 'Space'); assert.strictEqual((await state()).answer, true);
     await js(`document.querySelectorAll('#teams .plus')[0].click(); document.querySelectorAll('#teams .minus')[1].click()`); await sleep(300);
     await key('Escape', 27); s = await state();
@@ -188,6 +188,20 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await js(`document.querySelector('.menu-picker').click()`); await sleep(700);
     await js(`document.getElementById('re-init').click()`); await sleep(900); s = await state();
     assert.deepStrictEqual([s.teams, s.done], [['0', '0', '0'], []]);
+  });
+
+  await test('Spiel: alle Texte und Meldungen auf Deutsch', async () => {
+    await load(await plain('spiel/de.html'));
+    await js(`window.said=[]; window.alert=m=>said.push(m); window.confirm=m=>{said.push(m);return false}; window.prompt=m=>{said.push(m);return '12'};
+      const c=document.getElementById('team-chooser'); c.value='more'; document.getElementById('submit').click()`); await sleep(900);
+    await js(`document.getElementById('x-intro')?.click()`); await openCell('cell-0-1'); await key(' ', 32, 'Space');
+    await js(`document.querySelector('#teams .points').textContent='x'; document.querySelector('#teams .plus').click()`);
+    await key('a', 65, 'KeyA');
+    await js(`document.getElementById('re-init').click()`);
+    const texts = await js(`[...said, ...[...document.querySelectorAll('[aria-label]')].map(e=>e.getAttribute('aria-label')),
+      document.getElementById('question-title').textContent, document.getElementById('options').textContent, document.getElementById('teams').textContent]`);
+    const english = texts.join(' | ').match(/\b(for|No|Press|Select|menu option|Enter|screen|Answered|Close|prompt|Reveal|answer|Add|Subtract|points|Game|Board|Menu|teams?|the|you|is (on|off)|Error)\b/g);
+    assert.strictEqual(english, null, texts.join(' | '));
   });
 
   await test('Spiel: Bedienung nur mit der Tastatur', async () => {

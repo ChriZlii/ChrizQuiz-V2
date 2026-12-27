@@ -1,10 +1,10 @@
 <div id="gameplay">
-        <div class="grid grid-play " style="height:100vh; " role="table" aria-label="Game Board">
-    %%GRID%%<div id="question-modal" class="modal-wrapper" role="dialog" aria-label="Prompt" aria-modal="true">
+        <div class="grid grid-play " style="height:100vh; " role="table" aria-label="Spielbrett">
+    %%GRID%%<div id="question-modal" class="modal-wrapper" role="dialog" aria-label="Frage" aria-modal="true">
             <div id="modal-header">
-                <div tabindex="0" role="button" aria-label="Close prompt (escape)" id="continue-button"><div>Zurück <kbd>ESC</kbd></div></div>
+                <div tabindex="0" role="button" aria-label="Frage schließen (Esc)" id="continue-button"><div>Zurück <kbd>ESC</kbd></div></div>
                 <div id="question-title"></div>
-                <div tabindex="0" role="button" aria-label="Reveal answer (spacebar)" id="answer-button" tabindex="0"><div>Lösung zeigen <kbd>Leertaste</kbd></div></div>
+                <div tabindex="0" role="button" aria-label="Lösung zeigen (Leertaste)" id="answer-button" tabindex="0"><div>Lösung zeigen <kbd>Leertaste</kbd></div></div>
             </div>
             <div class="modal-body">
                 <div class="modal-inner"></div>
@@ -12,8 +12,8 @@
         </div>
 
         <div id="teams">
-            <a role="button" class="menu-picker" href="javascript:backToMenu('menu')" aria-label="Menu Button">
-                M<br>e<br>n<br>u
+            <a role="button" class="menu-picker" href="javascript:backToMenu('menu')" aria-label="Zum Startmenü">
+                Menü
             </a>
             <div style="display:flex; margin-left:auto; margin-right:auto; overflow:auto;">
 
@@ -21,8 +21,8 @@
                         <div class="name" role="textbox" contenteditable="true">Spieler 1</div>
                         <div class="points" role="textbox" contenteditable="true">0</div>
                         <div class="pointer">
-                            <span tabindex="0" aria-label="Add points" role="button" class="plus">+</span>
-                            <span tabindex="0" aria-label="Subtract points" role="button" class="minus">-</span>
+                            <span tabindex="0" aria-label="Punkte geben" role="button" class="plus">+</span>
+                            <span tabindex="0" aria-label="Punkte abziehen" role="button" class="minus">-</span>
                         </div>
                     </div>
 
@@ -31,14 +31,14 @@
 
     </div>
 
-    <div id="options" class="modal-wrapper" role="dialog" aria-label="Menu" aria-modal="true">
+    <div id="options" class="modal-wrapper" role="dialog" aria-label="Startmenü" aria-modal="true">
         <div class="modal">
 
             <h1>%%TITLE%%</h1>
 
             <div id="team-chooser-wrapper">
                 <select id="team-chooser">
-                    <option value="0">No Spieler</option>
+                    <option value="0">Ohne Spieler</option>
                     <option value="1">1 Spieler</option>
                     <option value="2">2 Spieler</option>
                     <option value="3" selected="true">3 Spieler</option>
@@ -57,7 +57,7 @@
                 </span>
             </div>
 
-            <p id="fullscreen" style="display:none" align="center"><span id="windows" style="display:none">Press <kbd >F11</kbd></span> <span id="mac" style="display:none">Select menu option <kbd >View &gt; Enter Fullscreen</kbd></span> for full-screen mode</p>
+            <p id="fullscreen" style="display:none" align="center"><span id="windows" style="display:none"><kbd>F11</kbd> drücken</span> <span id="mac" style="display:none">Im Menü <kbd>Darstellung &gt; Vollbild</kbd> wählen</span> für den Vollbildmodus</p>
 
             <div align="center" id="menu-links">
 
