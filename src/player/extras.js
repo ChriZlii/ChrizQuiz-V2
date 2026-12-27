@@ -20,12 +20,32 @@ var CSS='body{margin:0;padding:12px;background:#151b4b;color:#fff;font:15px Verd
 function cells(){return $$('.grid-row-questions .grid-cell')}
 function filled(){return cells().filter(function(c){return !c.querySelector('.cell').classList.contains('inert')})}
 function openCells(){return filled().filter(function(c){return !c.classList.contains('inert')})}
-function goldLimit(){return Math.max($$('.cat-cell').length,$$('.grid-row-questions').length)}
+// Doppelte Punkte für die letzten N Fragen (N aus dem Quiz); der Schalter im Quizmaster-Fenster übersteuert
+function goldLimit(){return window.DBL!=null?window.DBL:Math.max($$('.cat-cell').length,$$('.grid-row-questions').length)}
+var DK='d-'+window.QKEY,dblMode='auto';
+try{dblMode=localStorage.getItem(DK)||'auto'}catch(e){}
+function dblFor(left){return dblMode==='auto'?left<=goldLimit():dblMode==='on'}
+function mark(c,on){
+ c.toggleAttribute('data-double',on);
+ if(!modal.is_open)return;
+ var t=document.getElementById('question-title');t.textContent=t.textContent.replace(' – DOPPELTE PUNKTE','')+(on?' – DOPPELTE PUNKTE':'');sig='';
+}
+function setDbl(mode){
+ dblMode=mode;try{localStorage.setItem(DK,mode)}catch(e){}
+ var c=modal.is_open&&document.querySelector('.active-question'),m=document.getElementById('dbl-msg');
+ if(c)mark(c,dblFor(openCells().length+(c.classList.contains('inert')?1:0)));
+ if(m&&mode==='off')m.remove();
+}
+function dblPanel(){
+ var c=modal.is_open&&document.querySelector('.active-question'),n=goldLimit(),k=openCells().length-n;
+ var s=c?(c.hasAttribute('data-double')?'Diese Frage zählt doppelt.':'Diese Frage zählt einfach.')
+  :dblMode==='on'?'Gelten jetzt.':dblMode==='off'?'Abgeschaltet.':!n?'In diesem Quiz nicht vorgesehen.':k>0?'Beginnen nach '+k+(k===1?' weiteren Frage.':' weiteren Fragen.'):'Gelten jetzt.';
+ return'<p id="dbl"><b>✖2 Doppelte Punkte:</b> '+[['auto','Automatik (letzte '+n+')'],['on','Immer an'],['off','Aus']].map(function(x){return'<button data-a="dbl'+x[0]+'"'+(dblMode===x[0]?' style="background:#ffd84d;font-weight:bold"':'')+'>'+x[1]+'</button>'}).join(' ')+' '+s+'</p>';
+}
 document.addEventListener('click',function(e){
  var c=e.target.closest&&e.target.closest('.grid-row-questions .grid-cell');if(!c)return;
- var left=openCells().length;
- if(!c.classList.contains('inert')&&left<=goldLimit())c.setAttribute('data-double','1');
- setTimeout(function(){if(c.hasAttribute('data-double')){var t=document.getElementById('question-title');if(t.textContent.indexOf('DOPPELT')<0)t.textContent+=' – DOPPELTE PUNKTE';sig=''}},0);
+ if(!c.classList.contains('inert'))c.toggleAttribute('data-double',dblFor(openCells().length));
+ setTimeout(function(){mark(c,c.hasAttribute('data-double'))},0);
 },true);
 function part(c,s){var e=c.querySelector(s);return e?e.innerHTML:''}
 function short(html){var d=document.createElement('div');d.innerHTML=html.replace(/<br>|<\/p>/g,' $&');$$('img,video,audio,iframe',d).forEach(function(x){x.remove()});return d.textContent.trim()}
@@ -50,7 +70,7 @@ function banner(){
 setInterval(function(){
  if(inMenu()||modal.is_open)return;
  var open=openCells();
- var on=open.length>0&&open.length<=goldLimit();
+ var on=open.length>0&&dblFor(open.length);
  cells().forEach(function(c){c.classList.toggle('dbl',on&&open.indexOf(c)>=0)});
  if(on&&!told)banner();
  told=on;
@@ -259,11 +279,12 @@ function jokers(t,i){
  if(!stealOn)return'';
  if(thief&&thief!==t&&num(t)<=0)return'<div style="margin-top:4px;font-size:11px;color:#777">keine Punkte</div>';
  return'<div style="margin-top:4px"><button data-a="steal" data-i="'+i+'" style="padding:2px 5px;'+(thief===t?'background:var(--hl-bg)':'')+'">'+(!thief?'klaut':thief===t?'klaut ✓':'beklauen')+'</button></div>'}
-function tools(){return inMenu()?'':'<p><button data-a="undo">↶ Punkte zurück</button> <button data-a="win">🏆 Siegerehrung</button> <button data-a="xshow">🎁 Überraschungen zeigen</button> <button data-a="xon">🎁 Überraschungen: '+(xOn?'an':'aus')+'</button>'+(stealOn?' <b>'+(!teams().some(function(t){return t!==thief&&num(t)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':thief?'Bei wem wird geklaut?':'Wer darf bis zu '+XS+' Punkte klauen?')+'</b> <button data-a="nosteal">Niemand klaut</button>':'')+'</p>'}
+function tools(){return inMenu()?'':dblPanel()+'<p><button data-a="undo">↶ Punkte zurück</button> <button data-a="win">🏆 Siegerehrung</button> <button data-a="xshow">🎁 Überraschungen zeigen</button> <button data-a="xon">🎁 Überraschungen: '+(xOn?'an':'aus')+'</button>'+(stealOn?' <b>'+(!teams().some(function(t){return t!==thief&&num(t)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':thief?'Bei wem wird geklaut?':'Wer darf bis zu '+XS+' Punkte klauen?')+'</b> <button data-a="nosteal">Niemand klaut</button>':'')+'</p>'}
 function xdo(a,i){
  var t=teams()[i];
  if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
  else if(a==='xshow'){var v=document.getElementById('x-intro');if(v)v.remove();else intro(false)}
+ else if(a.indexOf('dbl')===0)setDbl(a.slice(3));
  else if(a==='nosteal'){stealOn=false;thief=null}
  else if(a==='steal'){if(!thief)thief=t;else if(thief===t)thief=null;else if(num(t)>0){var n=Math.min(XS,num(t));snap();setP(thief,num(thief)+n);setP(t,num(t)-n);say('🔁 Geklaut!',nam(thief)+' klaut '+n+' Punkte von '+nam(t),4000);stealOn=false;thief=null}}
  else if(a==='tie')tieStart(i);else if(a==='tsolve'){if(tie)tieSolve()}else if(a==='tnext'){if(tie){tie.q=tqi++%TQ.length;tieShow()}}else if(a==='tclose')tieClose();

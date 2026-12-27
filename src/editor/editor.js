@@ -17,7 +17,7 @@ function btn(t,title,fn){const b=el('button','',t);b.title=title;b.onclick=e=>{e
 function move(arr,i,j){if(j>=0&&j<arr.length)arr.splice(j,0,arr.splice(i,1)[0])}
 function render(){
  const g=$('grid'),n=data.cats.length;g.innerHTML='';g.style.gridTemplateColumns=`50px repeat(${n},minmax(130px,1fr)) 40px`;
- $('title').value=data.title;$('theme').value=data.theme||'dunkel';history_buttons();
+ $('title').value=data.title;$('theme').value=data.theme||'dunkel';$('dblN').value=data.dbl??'';history_buttons();
  g.append(el('div'));
  data.cats.forEach((c,i)=>{const d=el('div','cat');d.contentEditable=true;d.textContent=c;d.onblur=()=>{act(()=>data.cats[i]=d.textContent.trim(),true);d.textContent=data.cats[i]};d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.blur()}};g.append(d)});
  g.append(el('div'));
@@ -165,6 +165,8 @@ $('open').onclick=openQuiz;
 function emptyQuiz(cols,rows){return{format:FORMAT,id:newId(),saved:0,title:'',cats:Array(cols).fill(''),rows:Array.from({length:rows},(_,i)=>({points:String((i+1)*100),cells:Array.from({length:cols},blank)}))}}
 $('newQuiz').onclick=()=>{if(mayDiscard())setDoc({...emptyQuiz(data.cats.length,data.rows.length),...(data.theme&&{theme:data.theme})},null)};
 $('theme').onchange=e=>act(()=>{if(e.target.value==='dunkel')delete data.theme;else data.theme=e.target.value});
+
+$('dblN').onchange=e=>act(()=>{const v=e.target.value;if(v!==''&&+v>=0)data.dbl=Math.floor(+v);else{delete data.dbl;e.target.value=''}},true);
 
 $('preview').onclick=()=>{
  const o=document.createElement('div');o.id='pv';o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';

@@ -32,6 +32,7 @@
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   window.QKEY = (Q.id || '') + '-' + h;
   window.TIEQ = Q.tie;
+  window.DBL = Q.dbl;
   window.XCFG = Q.x;
 
   var hint = document.getElementById('hint');

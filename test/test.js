@@ -222,12 +222,12 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   });
 
   /* Spielabend: Überraschungen, Timer, Stichfrage, Siegerehrung, Quizmaster-Fenster */
-  const party = async () => {
+  const party = async (extra = '') => {
     await fresh();
     const file = write('spiel/party.html', await js(`data=emptyQuiz(5,3); data.title='Party'; data.cats=['A','B','C','D','E']; data.x={steal:500,robin:300,rest:false};
       data.rows.forEach((r,i)=>r.cells.forEach((c,j)=>{c.q='<p>Frage '+i+j+'</p>';c.a='<p>Antwort '+i+j+'</p>'}));
       ['steal','robin','duel','dbl'].forEach((k,j)=>data.rows[0].cells[j].x=k);
-      data.rows[1].cells[0].ann=true; data.rows[1].cells[0].q='<p>Schnell, 2 Sekunden</p>'; data.rows[1].cells[1].q='<p>9 Sekunden</p>'; fileHTML(data)`));
+      data.rows[1].cells[0].ann=true; data.rows[1].cells[0].q='<p>Schnell, 2 Sekunden</p>'; data.rows[1].cells[1].q='<p>9 Sekunden</p>'; ${extra} fileHTML(data)`));
     await load(file); await js('localStorage.clear()'); await startGame(file);
     await js(`document.getElementById('qm-open').click()`); await sleep(500);
   };
@@ -265,6 +265,32 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await qm('[data-a=reveal]'); assert.strictEqual((await state()).answer, true);
     await qm('.teams [data-a=plus][data-i="2"]'); assert.deepStrictEqual(await points(), ['0', '0', '300']);
     await qm('[data-a=close]'); assert.strictEqual((await state()).open, false);
+  });
+
+  await test('Doppelte Punkte: Anzahl aus dem Quiz, Schalter im Quizmaster-Fenster bleibt nach Neuladen', async () => {
+    await party('data.dbl=2;');
+    const inert = (...ids) => js(`document.querySelectorAll('.grid-row-questions .grid-cell').forEach(c=>c.classList.toggle('inert', !${JSON.stringify(ids)}.includes(c.id)))`);
+    const panel = async () => { await sleep(500); return js(`${QM}.getElementById('dbl').textContent`); };
+    const doubled = async () => /DOPPELT/.test((await state()).title);
+    await inert('cell-2-0', 'cell-2-1', 'cell-2-2');
+    assert.match(await panel(), /Beginnen nach 1 weiteren Frage\./);
+    await openCell('cell-2-0'); assert.strictEqual(await doubled(), false); await key('Escape', 27);
+    await inert('cell-2-0', 'cell-2-1'); assert.match(await panel(), /Gelten jetzt/);
+    await openCell('cell-2-0'); assert.strictEqual(await doubled(), true); await key('Escape', 27);
+    await qm('[data-a=dbloff]'); assert.match(await panel(), /Abgeschaltet/);
+    await openCell('cell-2-0'); assert.strictEqual(await doubled(), false);
+    await qm('[data-a=dblon]'); assert.strictEqual(await doubled(), true); assert.match(await panel(), /Diese Frage zählt doppelt/);
+    await qm('.teams [data-a=plus][data-i="0"]'); assert.strictEqual((await points())[0], '600');
+    await key('Escape', 27); await qm('[data-a=dbloff]');
+    await load(path.join(work, 'spiel/party.html')); await js(`document.getElementById('submit').click()`); await sleep(900);
+    await openCell('cell-2-1'); assert.strictEqual(await doubled(), false); /* die Automatik würde hier verdoppeln */
+  });
+
+  await test('Doppelte Punkte: Anzahl wird im Editor eingestellt und mitgespeichert', async () => {
+    await fresh();
+    const r = await js(`(()=>{const i=document.getElementById('dblN'), set=v=>{i.value=v; i.onchange({target:i}); return parseFile(fileHTML(data)).dbl ?? 'auto'};
+      const a=[set('4'), set('0'), set('')]; dirty=false; return a})()`);
+    assert.deepStrictEqual(r, [4, 0, 'auto']);
   });
 
   await test('Stichfrage und Siegerehrung', async () => {

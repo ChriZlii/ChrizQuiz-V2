@@ -56,6 +56,7 @@ function checkQuiz(q) {
       return n;
     }) })) };
   if (['hell', 'neon'].includes(q.theme)) data.theme = q.theme;
+  if (Number.isInteger(q.dbl) && q.dbl >= 0) data.dbl = q.dbl;
   if (q.tie) data.tie = { q: String(q.tie.q), a: String(q.tie.a) };
   if (q.x) { data.x = { steal: +q.x.steal || 500, robin: +q.x.robin || 300 }; if (q.x.rest === false) data.x.rest = false; }
   return data;
