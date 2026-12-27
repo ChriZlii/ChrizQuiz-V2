@@ -113,7 +113,7 @@ var modal = function(){}
 
         function getCurrentState(){
             var teams = [];
-            var teams_dom = document.querySelectorAll(".team");
+            var teams_dom = [].filter.call(document.querySelectorAll(".team"), function(t){ return t.style.display !== "none"; });
             for(var i = 0; i < teams_dom.length; i++){
                 var t = teams_dom[i];
                 var name = t.querySelectorAll(".name")[0].textContent;
@@ -145,6 +145,14 @@ var modal = function(){}
                 return JSON.parse(old_state);
             }
             return null;
+        }
+
+        function saveState(){
+            try {
+                localStorage.setItem("game-" + QKEY, JSON.stringify(getCurrentState()))
+            } catch (e) {
+
+            }
         }
 
         function clearState(){
@@ -232,20 +240,13 @@ function resize(){
 
                 if(!on_input && ((e.keyCode >= 96 && e.keyCode <= 105) || (e.keyCode >=48 && e.keyCode <= 57))){
                     var n = e.keyCode >= 96 ? e.keyCode - 96 : e.keyCode - 48;
-                    active_team_number *= 10;
-                    active_team_number += n;
-                    var tmp = active_team_number;
-                    var $teams = document.querySelectorAll("#teams .team");
-                    var $team = $teams[active_team_number - 1];
-                    if(active_team && active_team != $team){
-                        deactiveTeam();
-                        active_team_number = tmp;
-                    }
-
-                    if($team){
-                        activateTeam($team)
-                    } else {
-                        active_team_number = 0;
+                    var shown = [].filter.call(document.querySelectorAll("#teams .team"), function(t){ return t.style.display !== "none"; });
+                    var number = active_team_number * 10 + n;
+                    if(!shown[number - 1]){ number = n; }
+                    deactiveTeam();
+                    if(shown[number - 1]){
+                        activateTeam(shown[number - 1]);
+                        active_team_number = number;
                     }
                 }
 
@@ -262,7 +263,7 @@ function resize(){
                     if(e.keyCode == ESC){
                         e.preventDefault();
                         modal.hide();
-                    } else if(e.keyCode == SPACE){
+                    } else if(e.keyCode == SPACE && !on_input){
                         e.preventDefault();
                         modal.reveal();
                     }
@@ -300,13 +301,7 @@ function resize(){
                 }
             }, false);
 
-            var debouncedSaveState = debounce(function(){
-                try {
-                    localStorage.setItem("game-" + QKEY, JSON.stringify(getCurrentState()))
-                } catch (e) {
-
-                }
-            }, 100, false)
+            var debouncedSaveState = debounce(saveState, 100, false)
 
             on("keyup change input blur focus", "#teams .name, #teams .points", debouncedSaveState);
 
@@ -363,17 +358,20 @@ function resize(){
                     alert("Der Punktestand dieses Teams ist keine Zahl. Bitte trage eine Zahl ein.");
                     return
                 }
-                var active_question = document.querySelectorAll(".active-question .cell-inner")[0];
-                var fallback = document.querySelectorAll(".grid-row-questions .cell-inner")[0];
-                var val = parseInt(active_question ? active_question.innerText : fallback.innerText, 10);
-                if(!modal.is_open){val = 100;}else if(active_question && document.querySelector(".active-question").hasAttribute("data-double")){val *= 2;}
- if(modal.is_open && active_question && !this.classList.contains("minus") && document.querySelector(".active-question").getAttribute("data-xon")==="dbl"){val = document.querySelector(".active-question").hasAttribute("data-double") ? val/2*3 : val*2;}
- if(this.classList.contains("minus")){
-                    val = -(modal.is_open ? Math.round(val/2) : 100);
+                var question = modal.is_open && document.querySelector(".active-question");
+                var minus = this.classList.contains("minus");
+                var val = 100;
+                if(question){
+                    val = parseInt(question.querySelector(".cell-inner").innerText, 10);
+                    var doubled = question.hasAttribute("data-double");
+                    if(doubled){ val *= 2; }
+                    if(!minus && question.getAttribute("data-xon") === "dbl"){ val = doubled ? val / 2 * 3 : val * 2; }
+                    if(minus){ val = Math.round(val / 2); }
                 }
+                if(minus){ val = -val; }
                 $points.innerText = points + val;
-                if(active_question){
-                    document.querySelectorAll(".active-question")[0].classList.add("inert");
+                if(question){
+                    question.classList.add("inert");
                 }
                 debouncedSaveState();
 
@@ -398,6 +396,7 @@ initial_state = {"page": "menu"}
             val = 0
             do {
                 var n = prompt("Wie viele Teams spielen?");
+                if(n === null){ return; }
                 val = parseInt(n, 10) || 0;
             } while(val <= 0);
         }
@@ -454,10 +453,13 @@ initial_state = {"page": "menu"}
                 t.querySelectorAll(".points")[0].textContent = "0"
             }
             removeClass(".inert", "inert");
+            document.querySelectorAll("[data-double]").forEach(function(c){ c.removeAttribute("data-double"); });
+            document.querySelectorAll('[aria-label="Beantwortet"]').forEach(function(c){ c.setAttribute("aria-label", c.querySelector(".cell-inner").textContent); });
         } else { // coming just restore
 
         }
 
+        saveState();
         resize()
 
         try {
@@ -573,6 +575,7 @@ initial_state = {"page": "menu"}
             current_cell.setAttribute("aria-label", "Beantwortet");
         }
 
+        saveState();
         autoplay('#question-modal .question')
     }
 

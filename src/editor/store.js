@@ -40,13 +40,15 @@ function clean_html(html) {
   return t.innerHTML;
 }
 
+const toPoints = v => { const s = String(v).replace(/[.\s]/g, ''); return /^\d+$/.test(s) ? String(+s) : ''; };
+
 /* prüft ein gelesenes Quiz und baut daraus ein sauberes Datenobjekt */
 function checkQuiz(q) {
   if (!q || q.format !== FORMAT) throw new Error('Diese Datei ist kein Quiz in einem bekannten Format.');
   if (!Array.isArray(q.cats) || !Array.isArray(q.rows) || !q.cats.length || !q.rows.length || q.rows.some(r => !Array.isArray(r.cells) || r.cells.length !== q.cats.length))
     throw new Error('Das Quiz ist beschädigt.');
   const data = { format: FORMAT, id: String(q.id).replace(/[^\w-]/g, ''), saved: +q.saved || 0, title: String(q.title || ''), cats: q.cats.map(String),
-    rows: q.rows.map(r => ({ points: String(r.points), cells: r.cells.map(c => {
+    rows: q.rows.map((r, i) => ({ points: toPoints(r.points) || String((i + 1) * 100), cells: r.cells.map(c => {
       const n = { q: clean_html(c.q), a: clean_html(c.a) };
       if (c.all) n.all = true;
       if (c.ann) n.ann = true;

@@ -5,7 +5,9 @@ const snap=()=>JSON.stringify(data);
 const status=t=>{$('status').textContent=t};
 function changed(){dirty=true;version++;status('nicht gespeichert');
  backupPut(data).catch(()=>status('nicht gespeichert – automatische Sicherung geht nicht, bitte mit Strg+S speichern'))}
-function act(fn){const before=snap();fn();if(snap()===before)return;undoS.push(before);if(undoS.length>50)undoS.shift();redoS=[];changed();render()}
+/* quiet: ohne Neuaufbau, für Textfelder – sonst verschwindet das Ziel des Klicks, der das Feld verlässt */
+function act(fn,quiet){const before=snap();fn();if(snap()===before)return;undoS.push(before);if(undoS.length>50)undoS.shift();redoS=[];changed();quiet?history_buttons():render()}
+function history_buttons(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
 function travel(from,to){if(!from.length)return;to.push(snap());data=JSON.parse(from.pop());changed();render()}
 function setDoc(d,to){doc++;data=d;target=to;disk=to?d.saved:0;undoS=[];redoS=[];dirty=false;status('');render()}
 const newId=()=>'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -15,16 +17,16 @@ function btn(t,title,fn){const b=el('button','',t);b.title=title;b.onclick=e=>{e
 function move(arr,i,j){if(j>=0&&j<arr.length)arr.splice(j,0,arr.splice(i,1)[0])}
 function render(){
  const g=$('grid'),n=data.cats.length;g.innerHTML='';g.style.gridTemplateColumns=`50px repeat(${n},minmax(130px,1fr)) 40px`;
- $('title').value=data.title;$('theme').value=data.theme||'dunkel';$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;
+ $('title').value=data.title;$('theme').value=data.theme||'dunkel';history_buttons();
  g.append(el('div'));
- data.cats.forEach((c,i)=>{const d=el('div','cat');d.contentEditable=true;d.textContent=c;d.onblur=()=>act(()=>data.cats[i]=d.textContent.trim());d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.blur()}};g.append(d)});
+ data.cats.forEach((c,i)=>{const d=el('div','cat');d.contentEditable=true;d.textContent=c;d.onblur=()=>{act(()=>data.cats[i]=d.textContent.trim(),true);d.textContent=data.cats[i]};d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.blur()}};g.append(d)});
  g.append(el('div'));
  data.rows.forEach((row,r)=>{
-  const p=el('input','pts');p.value=row.points;p.title='Punkte';p.onchange=()=>act(()=>row.points=p.value);g.append(p);
+  const p=el('input','pts');p.value=row.points;p.title='Punkte';p.onchange=()=>{const v=toPoints(p.value);if(!v){p.value=row.points;return alert('Bitte eine ganze Zahl als Punktwert eintragen.')}p.value=v;act(()=>row.points=v,true);g.querySelectorAll('.empty[data-row="'+r+'"]').forEach(e=>e.textContent=v)};g.append(p);
   row.cells.forEach((cell,c)=>{
    const d=el('div','cell');d.draggable=true;
    const has=cell.q||cell.a, inner=el('div','inner',toView(cell.q||cell.a));
-   if(!has){inner.textContent=row.points;inner.classList.add('empty')}
+   if(!has){inner.textContent=row.points;inner.classList.add('empty');inner.dataset.row=r}
    inner.querySelectorAll('img').forEach(i=>i.draggable=false);
    d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Gelbe Einblendung vor der Frage';d.append(t)}if(cell.x){const t=el('div','','★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
    d.onclick=()=>openCell(r,c);
@@ -42,7 +44,7 @@ function moveCol(i,j){if(j<0||j>=data.cats.length)return;act(()=>{move(data.cats
 $('addRow').onclick=()=>act(()=>{const l=data.rows[data.rows.length-1],prev=data.rows[data.rows.length-2];const step=prev?l.points-prev.points:+l.points;data.rows.push({points:String((+l.points||0)+(step||100)),cells:data.cats.map(blank)})});
 $('addCol').onclick=()=>act(()=>{data.cats.push('');data.rows.forEach(r=>r.cells.push(blank()))});
 $('undo').onclick=()=>travel(undoS,redoS);$('redo').onclick=()=>travel(redoS,undoS);
-$('title').onchange=e=>act(()=>data.title=e.target.value);
+$('title').onchange=e=>act(()=>data.title=e.target.value,true);
 
 /* cell editor */
 let cur=null,eds=[],start='';

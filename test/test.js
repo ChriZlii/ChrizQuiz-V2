@@ -215,6 +215,82 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.deepStrictEqual((await state()).teams, ['0', '100', '0']);
   });
 
+  /* Fehler aus dem Audit; jeder Fall beginnt mit leerem Spielstand */
+  let auditFile;
+  const freshGame = async n => {
+    auditFile ||= await plain('spiel/audit.html');
+    await load(auditFile); await js('localStorage.clear()'); await load(auditFile);
+    if (n) await js(`document.getElementById('team-chooser').value='${n}'`);
+    await js(`document.getElementById('submit').click()`); await sleep(900); await js(`document.getElementById('x-intro')?.click()`);
+  };
+  const resume = async () => { await load(auditFile); await js(`document.getElementById('submit').click()`); await sleep(900); };
+  const toMenu = async () => { await js(`document.querySelector('.menu-picker').click()`); await sleep(700); };
+
+  await test('Audit 1: aufgedeckte Frage bleibt nach Neuladen benutzt', async () => {
+    await freshGame(); await openCell('cell-0-0'); await key(' ', 32, 'Space'); await key('Escape', 27); await resume();
+    assert.deepStrictEqual((await state()).done, ['cell-0-0']);
+  });
+
+  await test('Audit 2: Punktekorrektur am Brett sperrt keine Frage', async () => {
+    await freshGame(); await openCell('cell-0-1'); await key('Escape', 27);
+    await js(`document.querySelector('#teams .plus').click()`); await sleep(200);
+    const s = await state(); assert.deepStrictEqual([s.done, s.teams], [[], ['100', '0', '0']]);
+  });
+
+  await test('Audit 3: Teamwechsel per Zifferntaste', async () => {
+    await freshGame(); await key('1', 49, 'Digit1'); await key('2', 50, 'Digit2'); await key('ArrowUp', 38);
+    assert.deepStrictEqual((await state()).teams, ['0', '100', '0']);
+  });
+
+  await test('Audit 4: Leertaste im Teamnamen deckt nichts auf', async () => {
+    await freshGame(); await openCell('cell-0-0'); await js(`document.querySelector('#teams .name').focus()`); await key(' ', 32, 'Space');
+    assert.strictEqual((await state()).answer, false);
+  });
+
+  await test('Audit 5: weniger Teams bleiben nach Neuladen weniger', async () => {
+    await freshGame(5); await toMenu(); await js(`document.getElementById('team-chooser').value='3'; document.getElementById('submit').click()`); await sleep(900);
+    await js(`document.querySelector('#teams .plus').click()`); await sleep(300);
+    await resume(); assert.strictEqual((await state()).teams.length, 3);
+  });
+
+  await test('Audit 6: Neu starten entfernt doppelte Punkte', async () => {
+    await freshGame(); await js(`document.querySelectorAll('.grid-row-questions .grid-cell').forEach((c,i)=>i<4&&c.classList.add('inert'))`);
+    await openCell('cell-1-2'); assert.strictEqual(await js(`document.querySelectorAll('[data-double]').length`), 1);
+    await key('Escape', 27); await toMenu(); await js(`document.getElementById('re-init').click()`); await sleep(900);
+    assert.strictEqual(await js(`document.querySelectorAll('[data-double]').length`), 0);
+  });
+
+  await test('Audit 8: Abbrechen bei "Andere Anzahl" bleibt im Menü', async () => {
+    await load(await plain('spiel/more.html'));
+    const r = await js(`(()=>{let n=0; window.prompt=()=>{if(++n>3) throw new Error('Endlosschleife'); return null};
+      document.getElementById('team-chooser').value='more'; game.init(); return [n, document.getElementById('options').style.display]})()`);
+    assert.deepStrictEqual(r, [1, 'flex']);
+  });
+
+  await test('Audit 7: Punktwerte im Editor sind immer ganze Zahlen', async () => {
+    await fresh();
+    const r = await js(`(()=>{data=emptyQuiz(2,2); render(); window.alert=()=>{};
+      const set=(i,v)=>{const p=document.querySelectorAll('#grid .pts')[i]; p.value=v; p.onchange(); return p.value};
+      const a=set(0,'1.000'), b=set(1,''), c=set(1,'abc');
+      const q=checkQuiz({...data, rows:data.rows.map(r=>({...r,points:'2 500'}))});
+      return [a,b,c,data.rows[0].points,data.rows[1].points,q.rows[0].points]})()`);
+    assert.deepStrictEqual(r, ['1000', '200', '200', '1000', '200', '2500']);
+  });
+
+  await test('Audit 9: Klick auf ein Feld direkt nach dem Tippen öffnet es', async () => {
+    await fresh();
+    await js(`data=emptyQuiz(2,2); render(); dirty=false; document.querySelectorAll('dialog').forEach(d=>d.close())`);
+    const click = async sel => { const [x, y] = await js(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect(); return [r.x+8,r.y+8]})()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await sleep(300); };
+    for (const field of ['#grid .cat', '#title', '#grid .pts']) {
+      await click(field); await b.send('Input.insertText', { text: '7' }); await click('#grid .cell');
+      assert.strictEqual(await js(`document.getElementById('modal').style.display`), 'flex', field);
+      await js(`$('modal').style.display='none'`);
+    }
+    assert.strictEqual(await js(`data.title.includes('7') && data.cats[0]==='7'`), true);
+    await js('dirty=false');
+  });
+
   /* Layout je Design messen statt Bilder zu vergleichen */
   const MESSEN = `(()=>{
     const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number), lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
