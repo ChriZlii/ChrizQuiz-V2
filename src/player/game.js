@@ -153,7 +153,7 @@ function resize(){
                 var on_input = false;
                 if(document.activeElement){
                     on_cell = document.activeElement.matches(".grid-row-questions .grid-cell");
-                    on_input = document.activeElement.matches("*[role='textbox']");
+                    on_input = document.activeElement.matches("input, *[role='textbox']");
                 }
                 var clickable = on_cell && !document.activeElement.classList.contains('empty');
 
@@ -234,6 +234,14 @@ function resize(){
                     game.init(true);
                 }
             })
+
+            on("change", "#team-chooser", showNameInputs);
+            on("keydown", "#team-names input", function(e){
+                if(e.keyCode == 13){
+                    e.preventDefault();
+                    game.init();
+                }
+            });
 
             on("keyup", "#answer-button", function(e){
                 if(e.keyCode == 13){
@@ -377,8 +385,13 @@ initial_state = {"page": "menu"}
             document.querySelectorAll(".inert").forEach(function(c){ c.classList.remove("inert"); });
             document.querySelectorAll("[data-double]").forEach(function(c){ c.removeAttribute("data-double"); });
             document.querySelectorAll('[aria-label="Beantwortet"]').forEach(function(c){ c.setAttribute("aria-label", c.querySelector(".cell-inner").textContent); });
-        } else { // coming just restore
+        }
 
+        if(!clear){
+            var inputs = document.querySelectorAll("#team-names input");
+            for(var i = 0; i < val && i < inputs.length; i++){
+                teams[i].querySelector(".name").textContent = inputs[i].value.trim() || "Spieler " + (i+1);
+            }
         }
 
         saveState();
@@ -403,7 +416,33 @@ initial_state = {"page": "menu"}
         div.querySelectorAll(".modal-inner")[0].innerHTML = "";
     }
 
+    /* ein Namensfeld je Team; überzählige nur ausblenden, damit Getipptes erhalten bleibt */
+    function showNameInputs(){
+        var box = document.getElementById("team-names");
+        var n = parseInt(document.getElementById("team-chooser").value, 10) || 0;
+        var known = game.first_render
+            ? ((getOldState() || {}).teams || []).map(function(t){ return t.name; })
+            : [].map.call(document.querySelectorAll("#teams .name"), function(el){ return el.textContent; });
+        while(box.children.length < n){
+            var i = box.children.length;
+            var input = document.createElement("input");
+            input.placeholder = "Spieler " + (i+1);
+            input.setAttribute("aria-label", "Name Team " + (i+1));
+            input.value = known[i] && known[i] !== input.placeholder ? known[i] : "";
+            box.appendChild(input);
+        }
+        for(var i = 0; i < box.children.length; i++){
+            box.children[i].style.display = i < n ? "" : "none";
+        }
+    }
+
     function renderMenu(){
+        fillMenu();
+        document.getElementById("team-names").innerHTML = "";
+        showNameInputs();
+    }
+
+    function fillMenu(){
         var old_state = getOldState() || !game.first_render
         if(!game.first_render){
             document.querySelectorAll("#submit")[0].value = "Weiterspielen"

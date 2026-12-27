@@ -84,5 +84,7 @@ a { color: inherit; }
 #options h1 { margin: 0 0 4vmin; font-size: max(28px, 7vh); line-height: 1.15; text-shadow: var(--glow); }
 #team-chooser-wrapper { display: flex; gap: 1.5vmin; justify-content: center; flex-wrap: wrap; }
 #team-chooser-wrapper select, #team-chooser-wrapper input { font-size: max(16px, 2.8vh); padding: 1.2vmin 2.6vmin; border-radius: 12px; border: 2px solid var(--card-line); background: var(--card); color: var(--fg); cursor: pointer; }
+#team-names { display: flex; gap: 1.5vmin; justify-content: center; flex-wrap: wrap; max-width: 70vw; margin: 0 auto; }
+#team-names input { margin-top: 2vmin; width: 12em; font: inherit; font-size: max(16px, 2.8vh); text-align: center; padding: 1vmin 1.6vmin; border-radius: 12px; border: 2px solid var(--card-line); background: var(--card); color: var(--fg); }
 #team-chooser-wrapper #submit { background: var(--hl-bg); color: var(--hl-fg); border-color: var(--hl-bg); font-weight: 800; }
 #fullscreen { color: var(--muted); margin: 3vmin 0 0; }

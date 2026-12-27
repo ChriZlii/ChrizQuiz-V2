@@ -290,6 +290,26 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   const resume = async () => { await load(auditFile); await js(`document.getElementById('submit').click()`); await sleep(900); };
   const toMenu = async () => { await js(`document.querySelector('.menu-picker').click()`); await sleep(700); };
 
+  await test('Teamnamen im Startmenü: ins Spiel, nach Neuladen vorbelegt, Zifferntasten tippen nur', async () => {
+    const menu = () => js(`[...document.querySelectorAll('#team-names input')].filter(i=>i.offsetParent).map(i=>i.value)`);
+    const names = () => js(`[...document.querySelectorAll('#teams .team')].filter(t=>t.style.display!=='none').map(t=>t.querySelector('.name').textContent)`);
+    const start = async () => { await js(`document.getElementById('submit').click()`); await sleep(900); await js(`document.getElementById('x-intro')?.click()`); };
+    await freshGame(); await js('localStorage.clear()'); await load(auditFile);
+    assert.deepStrictEqual(await menu(), ['', '', '']);
+    await js(`{const c=document.getElementById('team-chooser'); c.value='2'; c.dispatchEvent(new Event('change',{bubbles:true}))}
+      document.querySelector('#team-names input').value=' Anna '`);
+    await start(); assert.deepStrictEqual(await names(), ['Anna', 'Spieler 2']);
+    await resume(); assert.deepStrictEqual(await names(), ['Anna', 'Spieler 2']);
+    await js(`document.querySelectorAll('#teams .name')[1].textContent='Ben'`); await toMenu();
+    assert.deepStrictEqual(await menu(), ['Anna', 'Ben']);
+    await js(`document.querySelector('#team-names input').focus()`); await key('1', 49, 'Digit1'); await key('ArrowUp', 38);
+    assert.deepStrictEqual((await state()).teams, ['0', '0']);
+    await js(`document.querySelector('#team-names input').value='Clara'`); await start();
+    assert.deepStrictEqual(await names(), ['Clara', 'Ben']);
+    await toMenu(); await js(`document.getElementById('re-init').click()`); await sleep(900);
+    assert.deepStrictEqual(await names(), ['Spieler 1', 'Spieler 2']);
+  });
+
   await test('Audit 1: aufgedeckte Frage bleibt nach Neuladen benutzt', async () => {
     await freshGame(); await openCell('cell-0-0'); await key(' ', 32, 'Space'); await key('Escape', 27); await resume();
     assert.deepStrictEqual((await state()).done, ['cell-0-0']);
