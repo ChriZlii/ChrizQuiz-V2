@@ -3,7 +3,7 @@ var w=null,sig='',timer=null;
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var b=document.createElement('button');
 b.id='qm-open';b.textContent='Quizmaster';
-b.style.cssText='position:fixed;right:0;top:50%;z-index:2000;writing-mode:vertical-rl;padding:10px 5px;background:#ff0;border:0;border-radius:6px 0 0 6px;cursor:pointer;opacity:.6';
+b.style.cssText='position:fixed;right:0;top:50%;z-index:2000;writing-mode:vertical-rl;padding:10px 5px;background:var(--hl-bg);border:0;border-radius:6px 0 0 6px;cursor:pointer;opacity:.6';
 document.body.appendChild(b);
 var CSS='body{margin:0;padding:12px;background:#151b4b;color:#fff;font:15px Verdana,sans-serif}'
 +'button{font:14px Verdana,sans-serif;padding:6px 12px;cursor:pointer}'
@@ -40,7 +40,7 @@ var told=false;
 function banner(){
  var o=document.createElement('div');o.id='dbl-msg';
  o.style.cssText='position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7);cursor:pointer';
- o.innerHTML='<div style="background:#ffd84d;color:#000;padding:4vh 6vw;border-radius:16px;text-align:center;font:bold 6vw Verdana,sans-serif">Ab jetzt doppelte Punkte!</div>';
+ o.innerHTML='<div style="background:var(--hl-bg);color:var(--hl-fg);padding:4vh 6vw;border-radius:16px;text-align:center;font:bold 6vw var(--font)">Ab jetzt doppelte Punkte!</div>';
  o.addEventListener('click',function(e){e.stopPropagation();o.remove()});
  document.body.appendChild(o);setTimeout(function(){o.remove()},5000);
 }
@@ -53,7 +53,7 @@ setInterval(function(){
  told=on;
 },300);
 var rs=document.createElement('style');
-rs.textContent='.grid-cell.rnd::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;border:8px solid #ff0;box-shadow:inset 0 0 18px #ff0;z-index:5;pointer-events:none}.grid-cell.dbl.rnd::after{border-color:#fff;box-shadow:inset 0 0 18px #fff}.grid-cell.blink::after{animation:qmblink .5s steps(1) infinite}@keyframes qmblink{50%{opacity:0}}body.qm-on #rnd-btn{display:none}';
+rs.textContent='.grid-cell.rnd::after{border-radius:inherit;content:"";position:absolute;top:0;left:0;right:0;bottom:0;border:8px solid var(--accent);box-shadow:inset 0 0 18px var(--accent);z-index:5;pointer-events:none}.grid-cell.dbl.rnd::after{border-color:#fff;box-shadow:inset 0 0 18px #fff}.grid-cell.blink::after{animation:qmblink .5s steps(1) infinite}@keyframes qmblink{50%{opacity:0}}body.qm-on #rnd-btn{display:none}';
 document.head.appendChild(rs);
 var roller=null,picked=null;
 function show(){sig='';if(w&&!w.closed)draw()}
@@ -86,7 +86,7 @@ function seconds(t){var x=t.match(/(\d+)\s*Sek/i);if(x)return +x[1];x=t.match(/(
 var tcell=null,total=0,left=0,end=0,running=false,last=0;
 var tb=document.createElement('button');
 tb.id='qm-timer';
-tb.style.cssText='position:fixed;right:20px;top:70px;z-index:2500;display:none;min-width:22vh;padding:1vh 2vh;border:4px solid #ff0;border-radius:14px;background:#151b4b;color:#fff;font:bold 8vh Verdana,sans-serif;cursor:pointer';
+tb.style.cssText='position:fixed;right:20px;top:70px;z-index:2500;display:none;min-width:22vh;padding:1vh 2vh;border:4px solid var(--accent);border-radius:14px;background:var(--ov-bg);color:var(--fg);font:bold 8vh var(--font);cursor:pointer';
 document.body.appendChild(tb);
 tb.addEventListener('click',function(e){e.stopPropagation();tb.blur();startStop()});
 var gate=null;
@@ -95,8 +95,8 @@ function gateOpen(c,secs){
  var all=c.hasAttribute('data-all'),ann=c.hasAttribute('data-ann');
  var time=ann&&secs?(all?'Ihr habt ':'Du hast ')+secLabel(secs)+' Zeit!':'';
  gate=document.createElement('div');gate.id='x-gate';
- gate.style.cssText='position:fixed;inset:0;z-index:2950;background:#151b4b;display:flex;align-items:center;justify-content:center;cursor:pointer';
- gate.innerHTML='<div style="background:#ffd84d;color:#000;padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font-family:Verdana,sans-serif"><div style="font-size:5vw;font-weight:bold"></div><div style="font-size:3.6vw;margin-top:2vh"></div><div style="font-size:1.7vw;margin-top:5vh;opacity:.7">Klicken oder Leertaste, dann geht es los</div></div>';
+ gate.style.cssText='position:fixed;inset:0;z-index:2950;background:var(--ov-bg);display:flex;align-items:center;justify-content:center;cursor:pointer';
+ gate.innerHTML='<div style="background:var(--hl-bg);color:var(--hl-fg);padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font-family:var(--font)"><div style="font-size:5vw;font-weight:bold"></div><div style="font-size:3.6vw;margin-top:2vh"></div><div style="font-size:1.7vw;margin-top:5vh;opacity:.7">Klicken oder Leertaste, dann geht es los</div></div>';
  var l=gate.firstChild.children;l[0].textContent=all?'Es dürfen alle mitspielen!':(time||'Gleich geht’s los!');l[1].textContent=all?time:'';
  gate.addEventListener('click',function(e){e.stopPropagation();gateClose()});
  document.body.appendChild(gate);
@@ -132,7 +132,7 @@ function tick(){
  tb.style.display=tcell&&total?'block':'none';
  if(!(tcell&&total))return;
  tb.textContent=tlabel();
- var warn=left<=5000?'#f33':'#ff0';tb.style.borderColor=warn;tb.style.color=left<=5000?'#f66':'#fff';
+ var warn=left<=5000?'var(--warn)':'var(--accent)';tb.style.borderColor=warn;tb.style.color=left<=5000?'var(--warn)':'var(--fg)';
  if(w&&!w.closed){var x=w.document.getElementById('tm');if(x){x.textContent=tlabel();x.style.color=left<=5000?'#f66':'#fff'}var y=w.document.getElementById('tgo');if(y)y.textContent=running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)'}
 }
 setInterval(tick,100);
@@ -155,8 +155,8 @@ document.addEventListener('click',function(e){
 },true);
 function say(title,text,ms){
  var o=document.createElement('div');o.className='x-msg';
- o.style.cssText='position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:#151b4b;cursor:pointer';
- var box=document.createElement('div');box.style.cssText='background:#ffd84d;color:#000;padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font:bold 5vw Verdana,sans-serif';
+ o.style.cssText='position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:var(--ov-bg);cursor:pointer';
+ var box=document.createElement('div');box.style.cssText='background:var(--hl-bg);color:var(--hl-fg);padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font:bold 5vw var(--font)';
  box.textContent=title;var s=document.createElement('div');s.style.cssText='font-size:2.4vw;margin-top:2vh;font-weight:normal';s.textContent=text||'';box.appendChild(s);o.appendChild(box);
  o.addEventListener('click',function(e){e.stopPropagation();o.remove()});document.body.appendChild(o);later(function(){o.remove()},ms||5000);
 }
@@ -164,8 +164,8 @@ var XS=(window.XCFG&&window.XCFG.steal)||500,XR=(window.XCFG&&window.XCFG.robin)
 function xGate(title,text){
  gateClose(false);
  gate=document.createElement('div');gate.id='x-gate';gate.className='x-msg';
- gate.style.cssText='position:fixed;inset:0;z-index:2950;background:#151b4b;display:flex;align-items:center;justify-content:center;cursor:pointer';
- gate.innerHTML='<div style="background:#ffd84d;color:#000;padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font-family:Verdana,sans-serif"><div style="font-size:5vw;font-weight:bold"></div><div style="font-size:2.6vw;margin-top:2vh"></div><div style="font-size:1.7vw;margin-top:5vh;opacity:.7">Klicken oder Leertaste, dann geht es los</div></div>';
+ gate.style.cssText='position:fixed;inset:0;z-index:2950;background:var(--ov-bg);display:flex;align-items:center;justify-content:center;cursor:pointer';
+ gate.innerHTML='<div style="background:var(--hl-bg);color:var(--hl-fg);padding:6vh 6vw;border-radius:18px;text-align:center;max-width:84vw;font-family:var(--font)"><div style="font-size:5vw;font-weight:bold"></div><div style="font-size:2.6vw;margin-top:2vh"></div><div style="font-size:1.7vw;margin-top:5vh;opacity:.7">Klicken oder Leertaste, dann geht es los</div></div>';
  var l=gate.firstChild.children;l[0].textContent=title;l[1].textContent=text;
  gate.addEventListener('click',function(e){e.stopPropagation();gateClose()});
  document.body.appendChild(gate);sig='';tick();
@@ -184,8 +184,8 @@ function intro(start){
  var used=function(k){return of(k).every(function(c){return c.hasAttribute('data-xused')})};
  var kinds=['dbl','steal','duel','robin'].filter(function(k){return of(k).length}),sum=kinds.reduce(function(n,k){return n+of(k).length},0);
  var o=document.createElement('div');o.id='x-intro';
- o.style.cssText='position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(10,14,50,.96);cursor:pointer;overflow:auto';
- o.innerHTML='<div style="background:#ffd84d;color:#000;padding:3vh 4vw;border-radius:16px;max-width:86vw;font:2.6vh Verdana,sans-serif"><div style="font-size:4.6vh;font-weight:bold;text-align:center">'+sum+(sum===1?' Überraschung ist':' Überraschungen sind')+' versteckt</div>'+kinds.map(function(k){return'<p style="margin:2.2vh 0'+(used(k)?';opacity:.3;filter:grayscale(1)':'')+'"><b style="font-size:3.4vh">'+(of(k).length>1?of(k).length+'× ':'')+X[k][0].replace('!','')+'</b>'+(used(k)?' (schon benutzt)':'')+'<br>'+X[k][1]+'</p>'}).join('')+'<div style="text-align:center;opacity:.6">'+(start?'Klick zum Starten':'Klick zum Schließen')+'</div></div>';
+ o.style.cssText='position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:var(--ov-bg);cursor:pointer;overflow:auto';
+ o.innerHTML='<div style="background:var(--hl-bg);color:var(--hl-fg);padding:3vh 4vw;border-radius:16px;max-width:86vw;font:2.6vh var(--font)"><div style="font-size:4.6vh;font-weight:bold;text-align:center">'+sum+(sum===1?' Überraschung ist':' Überraschungen sind')+' versteckt</div>'+kinds.map(function(k){return'<p style="margin:2.2vh 0'+(used(k)?';opacity:.3;filter:grayscale(1)':'')+'"><b style="font-size:3.4vh">'+(of(k).length>1?of(k).length+'× ':'')+X[k][0].replace('!','')+'</b>'+(used(k)?' (schon benutzt)':'')+'<br>'+X[k][1]+'</p>'}).join('')+'<div style="text-align:center;opacity:.6">'+(start?'Klick zum Starten':'Klick zum Schließen')+'</div></div>';
  o.addEventListener('click',function(e){e.stopPropagation();o.remove()});document.body.appendChild(o);
 }
 setInterval(function(){
@@ -231,15 +231,15 @@ function ceremony(){
  var list=teams().map(function(t){return{n:nam(t),p:num(t),v:tv(t)}}).sort(function(a,b){return b.p-a.p||b.v-a.v});
  list.forEach(function(x){x.r=1+list.filter(function(y){return y.p>x.p||(y.p===x.p&&y.v>x.v)}).length});
  var o=document.createElement('div');o.id='x-win';
- o.style.cssText='position:fixed;inset:0;z-index:3500;background:#151b4b;color:#fff;overflow:auto;text-align:center;font-family:Verdana,sans-serif;padding-top:3vh';
- o.innerHTML='<div style="font:bold 5vh Verdana">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div><button style="margin:3vh;padding:8px 20px;cursor:pointer">✖ Schließen</button>';
+ o.style.cssText='position:fixed;inset:0;z-index:3500;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding-top:3vh';
+ o.innerHTML='<div style="font:bold 5vh var(--font)">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div><button style="margin:3vh;padding:8px 20px;cursor:pointer">✖ Schließen</button>';
  o.querySelector('button').addEventListener('click',function(e){e.stopPropagation();o.remove()});
  o.addEventListener('click',function(e){e.stopPropagation()});
  document.body.appendChild(o);
  var places=[3,2,1].filter(function(r){return list.some(function(x){return x.r===r})}),top=o.querySelector('#x-top');
  places.forEach(function(r,i){later(function(){
   var who=list.filter(function(x){return x.r===r}),d=document.createElement('div');
-  d.style.cssText='margin:1vh 0;font:bold '+(who.length>3?3.5:r===1?8:r===2?5.5:4.5)+'vh Verdana,sans-serif;padding:0 3vw;color:'+(r===1?'#ffd84d':r===2?'#dfe6ee':'#e0a06a');
+  d.style.cssText='margin:1vh 0;font:bold '+(who.length>3?3.5:r===1?8:r===2?5.5:4.5)+'vh var(--font);padding:0 3vw;color:'+(r===1?'var(--gold)':r===2?'var(--silver)':'var(--bronze)');
   d.textContent=['🥇','🥈','🥉'][r-1]+' '+r+'. Platz: '+join(who.map(function(x){return x.n}))+' ('+who[0].p+')';top.appendChild(d);
   if(r===1){confetti();fanfare();o.querySelector('#x-rest').textContent=list.filter(function(x){return x.r>3}).map(function(x){return x.r+'. '+x.n+' ('+x.p+')'}).join('   ·   ')}else tone(440+120*(3-r),.4,.3);
  },800+2200*i)});
@@ -256,7 +256,7 @@ setInterval(function(){
 function jokers(t,i){
  if(!stealOn)return'';
  if(thief&&thief!==t&&num(t)<=0)return'<div style="margin-top:4px;font-size:11px;color:#777">keine Punkte</div>';
- return'<div style="margin-top:4px"><button data-a="steal" data-i="'+i+'" style="padding:2px 5px;'+(thief===t?'background:#ffd84d':'')+'">'+(!thief?'klaut':thief===t?'klaut ✓':'beklauen')+'</button></div>'}
+ return'<div style="margin-top:4px"><button data-a="steal" data-i="'+i+'" style="padding:2px 5px;'+(thief===t?'background:var(--hl-bg)':'')+'">'+(!thief?'klaut':thief===t?'klaut ✓':'beklauen')+'</button></div>'}
 function tools(){return inMenu()?'':'<p><button data-a="undo">↶ Punkte zurück</button> <button data-a="win">🏆 Siegerehrung</button> <button data-a="xshow">🎁 Überraschungen zeigen</button> <button data-a="xon">🎁 Überraschungen: '+(xOn?'an':'aus')+'</button>'+(stealOn?' <b>'+(!teams().some(function(t){return t!==thief&&num(t)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':thief?'Bei wem wird geklaut?':'Wer darf bis zu '+XS+' Punkte klauen?')+'</b> <button data-a="nosteal">Niemand klaut</button>':'')+'</p>'}
 function xdo(a,i){
  var t=teams()[i];
@@ -278,13 +278,13 @@ function parseN(s){s=String(s).replace(/[^0-9,.\-]/g,'').replace(/\.(?=\d{3}(\D|
 function tieClose(){var o=document.getElementById('x-tie');if(o)o.remove();tie=null}
 function tieShow(){
  var o=document.getElementById('x-tie');
- if(!o){o=document.createElement('div');o.id='x-tie';o.style.cssText='position:fixed;inset:0;z-index:2900;background:#151b4b;color:#fff;overflow:auto;text-align:center;font-family:Verdana,sans-serif;padding:8vh 6vw';o.addEventListener('click',function(e){e.stopPropagation()});document.body.appendChild(o)}
+ if(!o){o=document.createElement('div');o.id='x-tie';o.style.cssText='position:fixed;inset:0;z-index:2900;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding:8vh 6vw';o.addEventListener('click',function(e){e.stopPropagation()});document.body.appendChild(o)}
  o.textContent='';
  function add(text,css){var d=document.createElement('div');d.style.cssText=css;d.textContent=text;o.appendChild(d)}
- add('⚖ Stichfrage','font-size:5vh;color:#ffd84d;font-weight:bold');
+ add('⚖ Stichfrage','font-size:5vh;color:var(--accent);font-weight:bold');
  add(join(tie.who.map(nam)),'font-size:3vh;margin-top:2vh');
  add(TQ[tie.q].q,'font-size:6vh;margin-top:6vh');
- if(tie.res){add('Lösung: '+TQ[tie.q].a,'font-size:6vh;margin-top:5vh;color:#7fe39b;font-weight:bold');tie.res.forEach(function(r){add((r.win?'🏅 ':'')+r.n+': '+r.g,'font-size:3.5vh;margin-top:1vh'+(r.win?';color:#ffd84d;font-weight:bold':''))})}
+ if(tie.res){add('Lösung: '+TQ[tie.q].a,'font-size:6vh;margin-top:5vh;color:var(--good);font-weight:bold');tie.res.forEach(function(r){add((r.win?'🏅 ':'')+r.n+': '+r.g,'font-size:3.5vh;margin-top:1vh'+(r.win?';color:var(--accent);font-weight:bold':''))})}
  else add('Jede Person schreibt ihre Schätzung auf. Am nächsten dran gewinnt.','font-size:2.6vh;margin-top:6vh;opacity:.8');
 }
 function tieStart(k){var g=ties()[k];if(!g)return;if(modal.is_open)modal.hide();tie={who:g,q:tqi%TQ.length,g:g.map(function(){return''}),res:null};tqi++;tieShow()}
@@ -303,7 +303,7 @@ function tieSolve(){
  tieShow();fanfare();
 }
 function tiePanel(){
- if(tie){var Q=TQ[tie.q];return'<div style="border:3px solid #ffd84d;padding:10px;margin-bottom:12px"><b>⚖ Stichfrage</b><p>'+esc(Q.q)+'<br>Lösung (nur für dich): <b>'+esc(String(Q.a))+'</b></p>'+(tie.res?'<p>Gewonnen: <b>'+esc(join(tie.res.filter(function(r){return r.win}).map(function(r){return r.n})))+'</b></p>':tie.who.map(function(t,i){return'<p style="display:inline-block;margin:0 14px 8px 0">'+esc(nam(t))+'<br><input data-f="guess" data-i="'+i+'" style="width:110px;font:18px Verdana;padding:4px" inputmode="decimal"></p>'}).join('')+(tie.warn?'<p style="background:#d8232a;color:#fff;padding:8px;font-weight:bold">'+esc(tie.warn)+'</p>':'')+'<br><button data-a="tsolve">Auflösen</button> <button data-a="tnext">Andere Frage</button> ')+'<button data-a="tclose">'+(tie.res?'Zurück zum Spiel':'Abbrechen')+'</button></div>'}
+ if(tie){var Q=TQ[tie.q];return'<div style="border:3px solid #ffd84d;padding:10px;margin-bottom:12px"><b>⚖ Stichfrage</b><p>'+esc(Q.q)+'<br>Lösung (nur für dich): <b>'+esc(String(Q.a))+'</b></p>'+(tie.res?'<p>Gewonnen: <b>'+esc(join(tie.res.filter(function(r){return r.win}).map(function(r){return r.n})))+'</b></p>':tie.who.map(function(t,i){return'<p style="display:inline-block;margin:0 14px 8px 0">'+esc(nam(t))+'<br><input data-f="guess" data-i="'+i+'" style="width:110px;font:18px var(--font);padding:4px" inputmode="decimal"></p>'}).join('')+(tie.warn?'<p style="background:#d8232a;color:var(--fg);padding:8px;font-weight:bold">'+esc(tie.warn)+'</p>':'')+'<br><button data-a="tsolve">Auflösen</button> <button data-a="tnext">Andere Frage</button> ')+'<button data-a="tclose">'+(tie.res?'Zurück zum Spiel':'Abbrechen')+'</button></div>'}
  return ties().map(function(g,k){return'<div style="border:3px solid #ffd84d;padding:8px;margin-bottom:8px">⚖ Gleichstand ('+num(g[0])+'): <b>'+esc(join(g.map(nam)))+'</b> <button data-a="tie" data-i="'+k+'">Stichfrage starten</button></div>'}).join('');
 }
 function draw(){
@@ -318,7 +318,7 @@ function draw(){
  if(inMenu())now='<h2>Starte im Hauptfenster zuerst das Spiel.</h2>';
  else if(open&&act){
   var col=+act.getAttribute('data-col'),cat=$$('.cat-cell')[col].textContent;
-  now='<h2>'+esc(cat)+' für '+esc(act.getAttribute('aria-label')==='Answered'?act.querySelector('.cell-inner').textContent:act.getAttribute('aria-label'))+(act.hasAttribute('data-double')?' – DOPPELTE PUNKTE':'')+'</h2>'+(gate?'<p><button data-a="gate" style="background:#ffd84d;font-weight:bold">▶ Gelbe Einblendung wegklicken und starten</button></p>':'')+(total?'<p><b id="tm" style="font-size:40px;margin-right:14px">'+tlabel()+'</b><button id="tgo" data-a="tstart">'+(running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> <button data-a="treset">↺ Neu</button></p>':'')+'<div class="two"><div><b>Frage</b>'+part(act,'.front')+'</div><div class="sol"><b>Lösung</b>'+part(act,'.back')+'</div></div><p><button data-a="reveal"'+(shown?' disabled':'')+'>Lösung aufdecken (Leertaste)</button> <button data-a="close">Frage schließen (Esc)</button></p>';
+  now='<h2>'+esc(cat)+' für '+esc(act.getAttribute('aria-label')==='Answered'?act.querySelector('.cell-inner').textContent:act.getAttribute('aria-label'))+(act.hasAttribute('data-double')?' – DOPPELTE PUNKTE':'')+'</h2>'+(gate?'<p><button data-a="gate" style="background:var(--hl-bg);font-weight:bold">▶ Gelbe Einblendung wegklicken und starten</button></p>':'')+(total?'<p><b id="tm" style="font-size:40px;margin-right:14px">'+tlabel()+'</b><button id="tgo" data-a="tstart">'+(running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> <button data-a="treset">↺ Neu</button></p>':'')+'<div class="two"><div><b>Frage</b>'+part(act,'.front')+'</div><div class="sol"><b>Lösung</b>'+part(act,'.back')+'</div></div><p><button data-a="reveal"'+(shown?' disabled':'')+'>Lösung aufdecken (Leertaste)</button> <button data-a="close">Frage schließen (Esc)</button></p>';
  } else now='<h2>Keine Frage offen. Klick unten auf ein Feld.</h2><button data-a="roll"'+(roller?' disabled':'')+'>🎲 Zufall</button>'+(picked?' <button data-a="openpick">Gewählte Frage öffnen</button>':'');
  var t=inMenu()?'':'<div class="teams">'+teams().map(function(x,i){return'<div class="team"><div class="name" contenteditable="true" data-f="name" data-i="'+i+'">'+esc(x.querySelector('.name').textContent)+'</div><div class="points" contenteditable="true" data-f="points" data-i="'+i+'">'+esc(x.querySelector('.points').textContent)+'</div><div class="pm"><span class="plus" data-a="plus" data-i="'+i+'">+</span><span class="minus" data-a="minus" data-i="'+i+'">-</span></div>'+jokers(x,i)+'</div>'}).join('')+'</div>';
  var rows=$$('.grid-row-questions'),h='<table><tr>'+$$('.cat-cell').map(function(c){return'<th>'+esc(c.textContent)+'</th>'}).join('')+'</tr>',n=0;

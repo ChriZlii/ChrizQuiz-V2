@@ -162,6 +162,88 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.strictEqual(await js(`!!document.getElementById('boese')`), false);
   });
 
+  /* Tastendruck wie vom Benutzer */
+  const key = async (k, vk, code = k) => { for (const type of ['keyDown', 'keyUp']) await b.send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk }); await sleep(600); };
+  /* ein kleines 3x2-Quiz ohne Überraschungen als Spieldatei */
+  const plain = async name => write(name, await js(`data=emptyQuiz(3,2); data.title='Spieltest'; data.cats=['Erde','Luft','Feuer']; data.x={steal:500,robin:300,rest:false};
+    data.rows.forEach((r,i)=>r.cells.forEach((c,j)=>{c.q='<p>Frage '+i+j+'</p>';c.a='<p>Antwort '+i+j+'</p>'})); fileHTML(data)`));
+  const state = () => js(`({open:!!modal.is_open, title:modal.is_open?document.getElementById('question-title').textContent:'',
+    answer:modal.is_open&&getComputedStyle(document.querySelector('#question-modal .question')).display!=='none',
+    teams:[...document.querySelectorAll('#teams .team')].filter(t=>t.style.display!=='none').map(t=>t.querySelector('.points').textContent),
+    done:[...document.querySelectorAll('.grid-cell.inert')].map(c=>c.id), focus:document.activeElement.id})`);
+
+  await test('Spiel: Frage, Lösung, Punkte, Schließen, Neuladen, Neu starten', async () => {
+    const file = await plain('spiel/a.html');
+    await startGame(file); await openCell('cell-0-1');
+    let s = await state();
+    assert.deepStrictEqual([s.open, s.answer, s.title.replace(/\s+/g, ' ')], [true, false, 'Luft for 100']);
+    await key(' ', 32, 'Space'); assert.strictEqual((await state()).answer, true);
+    await js(`document.querySelectorAll('#teams .plus')[0].click(); document.querySelectorAll('#teams .minus')[1].click()`); await sleep(300);
+    await key('Escape', 27); s = await state();
+    assert.deepStrictEqual([s.open, s.teams, s.done], [false, ['100', '-50', '0'], ['cell-0-1']]);
+    await load(file); await sleep(300);
+    assert.strictEqual(await js(`document.getElementById('submit').value`), 'Weiterspielen');
+    await js(`document.getElementById('submit').click()`); await sleep(900); s = await state();
+    assert.deepStrictEqual([s.teams, s.done], [['100', '-50', '0'], ['cell-0-1']]);
+    await js(`document.querySelector('.menu-picker').click()`); await sleep(700);
+    await js(`document.getElementById('re-init').click()`); await sleep(900); s = await state();
+    assert.deepStrictEqual([s.teams, s.done], [['0', '0', '0'], []]);
+  });
+
+  await test('Spiel: Bedienung nur mit der Tastatur', async () => {
+    await startGame(await plain('spiel/b.html'));
+    await js(`document.getElementById('cell-0-0').focus()`);
+    await key('ArrowRight', 39); await key('ArrowDown', 40);
+    assert.strictEqual((await state()).focus, 'cell-1-1');
+    await key('Enter', 13); assert.strictEqual((await state()).open, true);
+    await key('Escape', 27);
+    await key('2', 50, 'Digit2'); await key('ArrowUp', 38);
+    assert.deepStrictEqual((await state()).teams, ['0', '100', '0']);
+  });
+
+  /* Layout je Design messen statt Bilder zu vergleichen */
+  const MESSEN = `(()=>{
+    const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number), lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+    const ratio=(el,bg=el)=>{const a=lum(rgb(getComputedStyle(el).color)),b=lum(rgb(getComputedStyle(bg).backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+    const q=s=>[...document.querySelectorAll(s)], inside=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};
+    const visible=q('.grid-cell, #teams .team, .menu-picker').filter(e=>e.style.display!=='none');
+    return {outside:visible.filter(e=>!inside(e)).length, clipped:q('.cell-inner').filter(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).length,
+      catPx:Math.min(...q('.cat-cell').map(e=>parseFloat(getComputedStyle(e).fontSize))), pointPx:Math.min(...q('.grid-row-questions .cell-inner').map(e=>parseFloat(getComputedStyle(e).fontSize))),
+      contrast:Math.min(ratio(q('.grid-row-questions .cell-inner')[0],q('.grid-row-questions .grid-cell')[0]), ratio(q('.cat-cell')[0]), ratio(q('.team .points')[0],q('.team')[0]), ratio(q('.team .name')[0],q('.team')[0]))}
+  })()`;
+  const size = async (width, height) => { await b.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); };
+
+  for (const theme of ['dunkel', 'hell', 'neon']) for (const [w, h] of [[1920, 1080], [1280, 720]]) {
+    await test(`Layout ${theme} ${w}x${h}: alles sichtbar, lesbar, Kontrast`, async () => {
+      await size(w, h);
+      const file = write(`layout/${theme}.html`, await js(`data.theme='${theme}'; data.cats[0]='Eine wirklich sehr lange Kategorie über Geschichte und Erdkunde'; fileHTML(data)`));
+      await startGame(file); await sleep(400);
+      assert.strictEqual(await js('document.documentElement.dataset.theme'), theme);
+      const m = await js(MESSEN);
+      assert(m.outside === 0 && m.clipped === 0 && m.catPx >= 14 && m.pointPx >= h * 0.05 && m.contrast >= 4.5, JSON.stringify(m));
+      await js(`document.querySelector('.menu-picker').click()`); await sleep(700);
+      const menu = await js(`(()=>{const r=document.querySelector('#options .modal').getBoundingClientRect(); return [r.left-(innerWidth-r.right), r.top-(innerHeight-r.bottom)]})()`);
+      assert(menu.every(d => Math.abs(d) <= 2), 'Startmenü nicht mittig: ' + menu);
+      await js(`document.getElementById('submit').click()`); await sleep(900);
+      await openCell('cell-0-1');
+      const shown = `['.answer','.question'].map(s=>document.querySelector('#question-modal '+s).getBoundingClientRect().height>0)`;
+      assert.deepStrictEqual(await js(shown), [true, false], 'Frage nicht sichtbar');
+      await key(' ', 32, 'Space');
+      assert.deepStrictEqual(await js(shown), [true, true], 'Lösung nicht sichtbar');
+      const f = await js(`(()=>{const i=document.querySelector('#question-modal .modal-inner'), t=document.getElementById('teams').getBoundingClientRect();
+        return {fits:i.scrollHeight<=i.clientHeight+1, above:i.getBoundingClientRect().bottom<=t.top, px:parseFloat(getComputedStyle(i).fontSize)}})()`);
+      assert(f.fits && f.above && f.px >= 24, JSON.stringify(f));
+    });
+  }
+  await size(1280, 800);
+
+  await test('Design wird im Editor gewählt und mitgespeichert', async () => {
+    await js(`{const t=document.getElementById('theme'); t.value='neon'; t.onchange({target:t})}`);
+    assert.strictEqual(await js('parseFile(fileHTML(data)).theme'), 'neon');
+    assert.strictEqual(await js(`document.getElementById('newQuiz').click(); data.theme`), 'neon');
+    await js('dirty=false');
+  });
+
   await b.close();
   fs.rmSync(work, { recursive: true, force: true });
   console.log(fails ? fails + ' Test(s) fehlgeschlagen' : 'alle Tests ok');

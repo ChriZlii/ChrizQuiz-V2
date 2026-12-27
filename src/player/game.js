@@ -28,30 +28,6 @@ function ready(fn) {
   }
 }
 
-test_divs = [];
-function initDivs(max_font_size){
-    if(test_divs.length-1 == max_font_size){
-        return;
-    }
-    for(var i = 0; i <= max_font_size; i++){
-        var dummy_element = test_divs[i];
-        if(!dummy_element){
-            var dummy_element = document.createElement("div");
-            dummy_element.style.display = "block";
-            dummy_element.style.position = "absolute";
-            dummy_element.style.left = "-100000px";
-            dummy_element.style.top = -(i*120) + "px";
-            dummy_element.style.fontFamily = "Verdana, Arial, Helvetica, sans-serif";
-            dummy_element.style.color = "#000";
-            dummy_element.style.border = "3px solid black";
-            dummy_element.style.fontSize = i + "px";
-            test_divs[i] = dummy_element;
-            var body = document.querySelectorAll('body')[0];
-            body.appendChild(dummy_element);
-        }
-    }
-}
-
 function shrink_in_place($cell, max_font_size, min_font_size){
     var div = $cell;
     var font_size = max_font_size;
@@ -84,104 +60,6 @@ function binarySearch(array, pred) {
         }
     }
     return hi;
-}
-
-function escapeHtml(unsafe) {
-    return unsafe
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-function getText(el){
-    var treeWalker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null, false);
-    var text = []
-    while(treeWalker.nextNode()){
-        var node = treeWalker.currentNode;
-        if(node.nodeType == 3){
-            text.push(escapeHtml(node.textContent));
-        } else if(node.tagName == "BR"){
-            text.push("<BR>");
-        } else if(node.tagName == "P"){
-            if(text.length != 0){
-                text.push("<BR>");
-            }
-        }
-    }
-    var t = text.join("");
-    return t;
-}
-
-function _shrink_cell($cell, $scaler, max_width, max_height, max_font_size, transforms, min_font_size){
-    var imgs = $cell.querySelectorAll("img");
-    for(var i = 0; i < imgs.length; i++){
-        var node = imgs[i];
-        if(!node.complete && !node.width){
-            node.addEventListener("load", function foo(){
-                _shrink_cell($cell, $scaler, max_width, max_height, max_font_size, transforms, min_font_size)
-                node.removeEventListener("load", foo);
-            });
-            return
-        }
-    }
-
-    if(min_font_size === undefined){
-        min_font_size = 1;
-
-    }
-
-    var text = getText($scaler || $cell)
-
-    initDivs(max_font_size);
-    for(var i = 0; i <= max_font_size; i++){
-        dummy_element = test_divs[i];
-        dummy_element.innerHTML = text
-        dummy_element.style.width = max_width + "px";
-        dummy_element.style.height = max_height + "px";
-    }
-
-    var font_size = binarySearch(test_divs, function(div){
-        var isHorizontalScrollbar= div.scrollWidth>div.clientWidth;
-        var isVerticalScrollbar = div.scrollHeight>div.clientHeight;
-        var overflows = isHorizontalScrollbar || isVerticalScrollbar;
-        return overflows
-    });
-    font_size = font_size - 1
-
-    font_size = Math.max(min_font_size, Math.min(font_size, max_font_size));
-
-    if(!$scaler){
-        return {font_size: font_size}
-    }
-
-    $cell.style.fontSize = "";
-    $scaler.style.fontSize = font_size + "px";
-    $scaler.style.transform = "";
-
-    var extra_width = 0 // parseInt(styles.getPropertyValue("padding-left")) + parseInt(styles.getPropertyValue("padding-right"));
-    var extra_height = 0 //parseInt(styles.getPropertyValue("padding-top")) + parseInt(styles.getPropertyValue("padding-bottom"));
-
-    var bbox = getBoundingClientRect($scaler);
-    var w = bbox.width;
-    var h = bbox.height;
-    var scale = Math.min(1, Math.min(1.0*(max_width-extra_width)/w, 1.0*(max_height-extra_height)/h));
-    $scaler.style.transform = (transforms || "") + " scale(" + scale + ") ";
-
-    return {font_size: font_size, scale: scale};
-}
-
-function getBoundingClientRect(el){
-    var bbox = el.getBoundingClientRect();
-    return {
-        top: bbox.top + (window.scrollY || document.documentElement.scrollTop || 0),
-        left: bbox.left + (window.scrollX || document.documentElement.scrollLeft || 0),
-        width: bbox.width,
-        height: bbox.height,
-        x: bbox.x,
-        y: bbox.y
-    }
 }
 
 function matches(el, selector) {
@@ -218,67 +96,6 @@ function closest(element, selector){
         }
     } while(element = element.parentElement);
     return null;
-}
-
-function prepwork(cell, scale_factor){
-    if(scale_factor === undefined){
-        scale_factor = 1;
-    }
-    var width = cell.parentElement.clientWidth;
-    var height = cell.parentElement.clientHeight;
-    var inner = cell.querySelectorAll(".cell-inner")[0];
-    _shrink_cell(cell, inner, width*scale_factor, height*scale_factor, 32, "");
-    return inner
-}
-
-function minirender(grid, on_done, question_scale_factor){
-    if(question_scale_factor === undefined){
-        question_scale_factor = 1;
-    }
-
-    window.nextthing = function(){
-        setTimeout(function(){
-            grid.classList.add("resizing");
-            var t = grid.offsetTop
-            miniresize(grid, grid.querySelectorAll(".grid-row-cats .cell"), true, 1);
-            miniresize(grid, grid.querySelectorAll(".grid-row-questions .cell"), false, question_scale_factor);
-            grid.classList.remove("resizing");
-            if(on_done){
-                on_done(grid);
-            }
-        });
-    }
-
-    window.nextthing();
-}
-
-function miniresize(grid, cells, is_cats, scale_factor){
-    if(is_cats){
-        var cat = grid.querySelectorAll(".grid-row-cats")[0]
-        cat.classList.remove("grid-row-cats-resize-done")
-        cat.style.height = "auto";
-        var max_height = 0;
-        for(var i = 0; i < cells.length; i++){
-            var cell = cells[i];
-            cell.style.paddingTop = 0;
-            var inner = prepwork(cell);
-            cell.client_height = inner.clientHeight;
-            max_height = Math.max(max_height, inner.clientHeight);
-        }
-        for(var i = 0; i < cells.length; i++){
-            var cell = cells[i];
-            cell.style.paddingTop = (max_height - cell.client_height) + "px"
-        }
-
-        cat.classList.add("grid-row-cats-resize-done");
-        cat.style.height = max_height + "px";
-    } else {
-        for(var i = 0; i < cells.length; i++){
-            var cell = cells[i];
-            prepwork(cell, scale_factor);
-        }
-
-    }
 }
 
 ;
@@ -338,20 +155,17 @@ var modal = function(){}
             }
         }
 
-        function resize(){
-            var bbox_teams = getBoundingClientRect(document.getElementById("teams"))
-            var rows = document.querySelectorAll(".grid-row").length;
-            if(bbox_teams.height == 0){
-                var h = window.innerHeight;
-            } else {
-                var h = bbox_teams.top + ((window.innerHeight - bbox_teams.height) / (rows))/4
-            }
-
-            grid.style.height = h + "px";
-            minirender(grid, function(g){
-                g.style.opacity = 1;
-            }, .6);
-        }
+        /* Kategorien passend verkleinern; die Frage lässt unten Platz für die Spielerleiste */
+function resize(){
+    var teams = document.getElementById("teams");
+    if(teams.offsetHeight){
+        document.documentElement.style.setProperty("--teams-h", teams.offsetHeight + "px");
+    }
+    var cats = document.querySelectorAll(".cat-cell");
+    for(var i = 0; i < cats.length; i++){
+        shrink_in_place(cats[i], Math.round(window.innerHeight * .04), 12);
+    }
+}
 
         ready(function(){
             grid = document.querySelectorAll(".grid")[0];
@@ -662,8 +476,6 @@ initial_state = {"page": "menu"}
         modal.is_open = false;
         var div = document.getElementById("question-modal");
         div.style.display = "none";
-        div.classList.remove("expanded");
-        div.style.borderWidth = "3px";
         div.querySelectorAll(".modal-inner")[0].innerHTML = "";
     }
 
@@ -697,7 +509,7 @@ initial_state = {"page": "menu"}
         hideModal();
 
         if(state.page == "menu"){
-            document.querySelectorAll("#options")[0].style.display = "block";
+            document.querySelectorAll("#options")[0].style.display = "flex";
             renderMenu();
         } else if(state.page == "game"){
             document.getElementById("teams").style.display = "";
@@ -748,37 +560,8 @@ initial_state = {"page": "menu"}
             return;
         }
         q.style.display = "block";
-        function scrollTo(element, to, duration) {
-            var start = element.scrollTop,
-                change = to - start,
-                currentTime = 0,
-                increment = 20;
-
-            var animateScroll = function(){
-                currentTime += increment;
-                var val = easeInOutQuad(currentTime, start, change, duration);
-                element.scrollTop = val;
-                if(currentTime < duration) {
-                    setTimeout(animateScroll, increment);
-                } else {
-                    q.focus()
-                }
-            };
-            animateScroll();
-        }
-
-        function easeInOutQuad(t, b, c, d){
-          t /= d/2;
-            if (t < 1) return c/2*t*t + b;
-            t--;
-            return -c/2 * (t*(t-2) - 1) + b;
-        };
-
-        var modal_inner = document.querySelectorAll('#question-modal .modal-inner')[0]
-        var start_of_modal = getBoundingClientRect(modal_inner).top;
-        var start_of_question = getBoundingClientRect(q).top;
-        var val = start_of_question - start_of_modal;
-        scrollTo(modal_inner, val, 250)
+        q.scrollIntoView({block: "nearest", behavior: "smooth"});
+        q.focus({preventScroll: true});
 
         setTimeout(function(){
             q.classList.add("reveal");
@@ -835,12 +618,10 @@ initial_state = {"page": "menu"}
         var points = cell.querySelectorAll(".cell-inner")[0].innerText;
         document.querySelectorAll("#question-title")[0].innerText = category + " for " + points
 
-        var bbox = cell.getBoundingClientRect();
         var div_modal = document.getElementById('question-modal')
-        div_modal.style.display = "block";
-        div_modal.style.opacity = 0;
+    div_modal.style.display = "flex";
 
-        var inner = document.querySelectorAll("#question-modal .modal-inner")[0];
+    var inner = document.querySelectorAll("#question-modal .modal-inner")[0];
         inner.innerHTML = cell.querySelectorAll(".answer")[0].outerHTML + "\n" + cell.querySelectorAll(".question")[0].outerHTML;
         var images = inner.querySelectorAll("img");
         for(var i = 0; i < images.length; i++){
@@ -874,37 +655,12 @@ initial_state = {"page": "menu"}
         trimHTML(document.querySelectorAll('#question-modal .answer')[0]);
         trimHTML(document.querySelectorAll('#question-modal .question')[0]);
 
-        var content_bbox = getBoundingClientRect(document.querySelectorAll('#question-modal .modal-body')[0])
-        var position_of_top = content_bbox.top;
-        var teams = document.querySelectorAll("#teams")[0]
-        var position_of_bottom = getBoundingClientRect(teams).top || window.innerHeight;
-        var h = position_of_bottom - position_of_top - 20 // 20 pixels for some extra room
-
-        document.querySelectorAll('#question-modal .modal-inner')[0].style.maxHeight = h + "px";
-        document.querySelectorAll('#question-modal .modal-body')[0].style.height = h + "px";
-
         var q = document.querySelectorAll("#question-modal .question")[0];
         q.style.display = "block";
         var content = document.querySelectorAll('#question-modal .modal-inner')[0];
-        shrink_in_place(content, 100, 24);
+        shrink_in_place(content, Math.round(window.innerHeight * .085), 24);
         q.style.display = "none";
 
-        div_modal.style.transform = "translate(" + bbox.left + "px, " + bbox.top  + "px) scale(" + (bbox.width/window.innerWidth) + ", " + (bbox.height / window.innerHeight) + ")"
-        div_modal.style.opacity = 1;
-
-        removeClass(".expanded", "expanded");
-
-        setTimeout(function(){
-            div_modal.classList.add("expanded");
-            div_modal.style.top = 0;
-            div_modal.style.left = 0;
-            div_modal.style.bottom = 0;
-            div_modal.style.right = 0;
-            div_modal.style.width = "100%";
-            div_modal.style.height = "100%";
-            div_modal.style.borderWidth = 0;
-            div_modal.style.transform = "translate(0px, 0px) scale(1)"
-        }, 50);
         modal.is_open = true; // flag for the keyboard event
         document.querySelectorAll(".grid")[0].setAttribute("aria-hidden", "true");
 

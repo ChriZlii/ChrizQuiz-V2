@@ -37,6 +37,7 @@
   var hint = document.getElementById('hint');
   if (hint) hint.remove();
   document.title = title;
+  document.documentElement.dataset.theme = Q.theme || 'dunkel';
   var style = document.createElement('style');
   style.textContent = GAME.css;
   document.head.appendChild(style);

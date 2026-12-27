@@ -15,7 +15,7 @@ function btn(t,title,fn){const b=el('button','',t);b.title=title;b.onclick=e=>{e
 function move(arr,i,j){if(j>=0&&j<arr.length)arr.splice(j,0,arr.splice(i,1)[0])}
 function render(){
  const g=$('grid'),n=data.cats.length;g.innerHTML='';g.style.gridTemplateColumns=`50px repeat(${n},minmax(130px,1fr)) 40px`;
- $('title').value=data.title;$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;
+ $('title').value=data.title;$('theme').value=data.theme||'dunkel';$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;
  g.append(el('div'));
  data.cats.forEach((c,i)=>{const d=el('div','cat');d.contentEditable=true;d.textContent=c;d.onblur=()=>act(()=>data.cats[i]=d.textContent.trim());d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.blur()}};g.append(d)});
  g.append(el('div'));
@@ -161,7 +161,8 @@ async function openQuiz(){
 $('open').onclick=openQuiz;
 
 function emptyQuiz(cols,rows){return{format:FORMAT,id:newId(),saved:0,title:'',cats:Array(cols).fill(''),rows:Array.from({length:rows},(_,i)=>({points:String((i+1)*100),cells:Array.from({length:cols},blank)}))}}
-$('newQuiz').onclick=()=>{if(mayDiscard())setDoc(emptyQuiz(data.cats.length,data.rows.length),null)};
+$('newQuiz').onclick=()=>{if(mayDiscard())setDoc({...emptyQuiz(data.cats.length,data.rows.length),...(data.theme&&{theme:data.theme})},null)};
+$('theme').onchange=e=>act(()=>{if(e.target.value==='dunkel')delete data.theme;else data.theme=e.target.value});
 
 $('preview').onclick=()=>{
  const o=document.createElement('div');o.id='pv';o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
@@ -205,6 +206,7 @@ function showHelp(){
   ['↷ Wiederholen','Holt die zurückgenommene Änderung wieder.'],
   ['+ Zeile','Fügt unten eine Zeile mit höheren Punkten an.'],
   ['+ Spalte','Fügt rechts eine neue Kategorie an.'],
+  ['Design','Wählt das Aussehen des Spiels. Mit <b>▶ Vorschau</b> siehst du es sofort.'],
   ['▶ Vorschau','Zeigt das Spiel so, wie die Spieler es sehen. Es wird dabei nichts gespeichert.'],
   ['⚖ Stichfrage','Deine eigene Schätzfrage für einen Gleichstand. Ohne eigene kommen die eingebauten.'],
   ['★ Überraschungen','Legt fest, wie viele Punkte geklaut werden, wie viele Robin Hood abgibt und ob nicht platzierte Überraschungen zufällig versteckt werden.'],

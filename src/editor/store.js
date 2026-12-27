@@ -53,6 +53,7 @@ function checkQuiz(q) {
       if (['dbl', 'steal', 'duel', 'robin'].includes(c.x)) n.x = c.x;
       return n;
     }) })) };
+  if (['hell', 'neon'].includes(q.theme)) data.theme = q.theme;
   if (q.tie) data.tie = { q: String(q.tie.q), a: String(q.tie.a) };
   if (q.x) { data.x = { steal: +q.x.steal || 500, robin: +q.x.robin || 300 }; if (q.x.rest === false) data.x.rest = false; }
   return data;

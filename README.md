@@ -31,6 +31,8 @@ src/demo.json Demo-Quiz beim Start
 
 ## Datenformat (`format: 1`)
 
-`{format, id, saved, title, cats[], rows[{points, cells[{q, a, all?, ann?, x?}]}], tie?, x?}`
+`{format, id, saved, title, cats[], rows[{points, cells[{q, a, all?, ann?, x?}]}], tie?, x?, theme?}`
+
+`theme`: `hell` oder `neon`, ohne Angabe „Modern dunkel“. Die Farben stehen oben in `src/player/game.css`.
 
 `q` und `a` sind HTML. Medien stehen darin als `src="media/<hash>-<länge>.<endung>"`. In der Ein-Datei-Form liegen ihre Daten in einem eigenen JSON-Block `id="media"`.
