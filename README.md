@@ -24,7 +24,7 @@ node test/test.js  # baut und testet (Node >= 22, Edge)
 
 ```
 src/editor/   Oberfläche, Speichern und Öffnen (store.js)
-src/player/   Spiel (game.*), Aufbau aus den Quizdaten (render.js), Quizmaster, Timer, Überraschungen (extras.js)
+src/player/   Spiel (game.*), Aufbau aus den Quizdaten (render.js), Timer und Überraschungen (extras.js), Quizmaster-Fenster (quizmaster.*), Farben je Design (theme.css)
 src/shared/   Icons für beide
 src/demo.json Demo-Quiz beim Start
 ```

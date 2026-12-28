@@ -1,31 +1,4 @@
-/* Designs: nur Farben, Schrift und Effekte. Das Layout darunter ist für alle gleich. */
-:root {
-  --bg: #0f1221; --bg2: radial-gradient(120% 90% at 50% 0%, #252c52 0%, #0f1221 70%);
-  --fg: #f4f6ff; --muted: #b4bbdc; --card: #222a4d; --card-hover: #2f3a6b; --card-line: #3a4576;
-  --cat-bg: #5b5ff0; --cat-fg: #ffffff; --points: #ffd166; --accent: #ffd166; --warn: #ff7b7b; --good: #3ddc97; --bad: #ff6b6b;
-  --ov-bg: #0f1221; --hl-bg: #ffd166; --hl-fg: #14162b;
-  --gold: #ffd166; --silver: #dfe6ee; --bronze: #e8a96e;
-  --shadow: 0 6px 18px rgba(0, 0, 0, .35); --glow: none; --radius: 16px;
-  --font: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-}
-:root[data-theme="hell"] {
-  --bg: #eef1f8; --bg2: linear-gradient(160deg, #ffffff 0%, #e6eaf6 100%);
-  --fg: #171a2e; --muted: #4a5074; --card: #ffffff; --card-hover: #e9ecff; --card-line: #c3c9e2;
-  --cat-bg: #3440b5; --cat-fg: #ffffff; --points: #2b35a0; --accent: #b4481f; --warn: #b3261e; --good: #0f7a4a; --bad: #c62828;
-  --ov-bg: #eef1f8; --hl-bg: #2b35a0; --hl-fg: #ffffff;
-  --gold: #8a5a00; --silver: #4d5866; --bronze: #8a4b1f;
-  --shadow: 0 4px 14px rgba(40, 50, 100, .18);
-}
-:root[data-theme="neon"] {
-  --bg: #07030f; --bg2: radial-gradient(100% 80% at 50% 100%, #2a0a4a 0%, #07030f 75%);
-  --fg: #ffffff; --muted: #c9b8ff; --card: #140a2b; --card-hover: #261253; --card-line: #00e5ff;
-  --cat-bg: #ff2bd6; --cat-fg: #12001a; --points: #fff04a; --accent: #00e5ff; --warn: #ff5c7a; --good: #39ff9c; --bad: #ff4d8d;
-  --ov-bg: #07030f; --hl-bg: #fff04a; --hl-fg: #12001a;
-  --gold: #fff04a; --silver: #9ef3ff; --bronze: #ffa04a;
-  --shadow: 0 0 14px rgba(0, 229, 255, .35); --glow: 0 0 12px currentColor;
-  --font: Bahnschrift, "Segoe UI", system-ui, sans-serif;
-}
-
+/* Die Farben je Design stehen in theme.css. */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body { background: var(--bg) var(--bg2) fixed; color: var(--fg); font-family: var(--font); line-height: 1.35; }
@@ -33,6 +6,9 @@ button, input, select { font: inherit; }
 kbd { font: 600 .8em var(--font); border: 1px solid currentColor; border-radius: 6px; padding: 0 .4em; opacity: .75; }
 a { color: inherit; }
 :focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
+
+.side-btn { position: fixed; right: 0; top: 50%; z-index: 2000; writing-mode: vertical-rl; padding: 10px 5px; background: var(--hl-bg); border: 0; border-radius: 6px 0 0 6px; cursor: pointer; opacity: .6; }
+body.qm-on #teams .pointer, body.qm-on #qm-open { display: none; }
 
 /* Brett und Spielerleiste */
 #gameplay { display: flex; flex-direction: column; height: 100vh; }

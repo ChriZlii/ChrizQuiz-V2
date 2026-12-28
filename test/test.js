@@ -307,6 +307,56 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.deepStrictEqual(r, [1, '+300', true, true, true]);
   });
 
+  await test('Quizmaster: Design des Quiz, Teams oben, Punktwerte auf den Knöpfen', async () => {
+    await party("data.theme='hell';");
+    assert.deepStrictEqual(await js(`[${QM}.documentElement.dataset.theme, ${QM}.defaultView.getComputedStyle(${QM}.body).color]`), ['hell', 'rgb(23, 26, 46)']);
+    const knoepfe = () => js(`[...${QM}.querySelector('.team .pm').children].map(e=>e.textContent)`);
+    assert.deepStrictEqual(await knoepfe(), ['+100', '−100']);
+    await openCell('cell-2-0'); await sleep(400);
+    assert.deepStrictEqual(await knoepfe(), ['+300', '−150']);
+    assert.strictEqual(await js(`(()=>{const d=${QM}; d.getElementById('root').style.minHeight='3000px'; d.documentElement.scrollTop=1e5; const r=d.querySelector('.teams').getBoundingClientRect(), o=r.top; d.documentElement.scrollTop=0;
+      return o>=0 && o<5 && r.bottom < d.getElementById('now').getBoundingClientRect().bottom})()`), true);
+  });
+
+  await test('Quizmaster: Ton der offenen Frage starten, stoppen, zurücksetzen', async () => {
+    const wav = `(()=>{const n=24000,b=new Uint8Array(44+n),v=new DataView(b.buffer),t=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+      t(0,'RIFF');v.setUint32(4,36+n,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);t(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+      return 'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))})()`;
+    await party(`data.rows[2].cells[0].q='<p>Hör zu</p><audio controls src="'+${wav}+'"></audio>'; data.rows[2].cells[0].a='<audio controls src="'+${wav}+'"></audio>';`);
+    const knoepfe = () => js(`[...${QM}.querySelectorAll('[data-a=media]')].map(e=>e.textContent.trim())`);
+    const icon = () => js(`${QM}.querySelector('[data-a=media] svg').innerHTML`);
+    const spielt = () => js(`[...document.querySelectorAll('#question-modal audio')].map(a=>!a.paused)`);
+    await openCell('cell-2-0'); await sleep(400);
+    assert.deepStrictEqual(await knoepfe(), ['Ton (Frage)']);
+    const start = await icon();
+    assert.strictEqual(await js(`${QM}.querySelectorAll('#now audio').length`), 0);
+    await key('Shift', 16); await qm('[data-a=media]');
+    assert.strictEqual((await spielt()).filter(Boolean).length, 1);
+    assert.deepStrictEqual(await knoepfe(), ['Ton (Frage)']);
+    assert.notStrictEqual(await icon(), start);
+    await qm('[data-a=media]'); assert.deepStrictEqual(await spielt(), [false, false]);
+    await qm('[data-a=rewind]'); assert.strictEqual(await js(`document.querySelector('#question-modal audio').currentTime`), 0);
+    await qm('[data-a=reveal]'); assert.deepStrictEqual(await knoepfe(), ['Ton (Frage)', 'Ton (Lösung)']);
+  });
+
+  await test('Quizmaster: dreifache Punkte, Zeit läuft auch mit Cursor im Feld', async () => {
+    await party('data.dbl=15;'); await openCell('cell-0-3'); await sleep(400);
+    assert.deepStrictEqual(await js(`[...${QM}.querySelector('.team .pm').children].map(e=>e.textContent)`), ['+300', '−100']);
+    await key(' ', 32, 'Space'); await key('Escape', 27); await openCell('cell-1-1'); await sleep(400);
+    const zeit = () => js(`${QM}.getElementById('tm').textContent`);
+    if ((await js(`${QM}.getElementById('tgo').textContent`)).includes('starten')) await qm('[data-a=tstart]');
+    await js(`${QM}.querySelector('.points').focus()`);
+    const vorher = await zeit(); await sleep(2100); assert.notStrictEqual(await zeit(), vorher);
+  });
+
+  await test('Leeres Feld öffnet nichts, Frage liegt nie hinter der Überraschungs-Tafel', async () => {
+    await party("data.rows[2].cells[1]={q:'',a:''};");
+    await openCell('cell-2-1'); assert.strictEqual((await state()).open, false);
+    await qm('[data-a=xshow]'); assert.strictEqual(await js(`!!document.getElementById('x-intro')`), true);
+    await openCell('cell-2-0');
+    assert.deepStrictEqual([(await state()).open, await js(`!!document.getElementById('x-intro')`)], [true, false]);
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);

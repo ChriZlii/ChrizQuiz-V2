@@ -1,21 +1,5 @@
 (function(){
-var w=null,sig='',timer=null;
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
-var b=document.createElement('button');
-b.id='qm-open';b.textContent='Quizmaster';
-b.style.cssText='position:fixed;right:0;top:50%;z-index:2000;writing-mode:vertical-rl;padding:10px 5px;background:var(--hl-bg);border:0;border-radius:6px 0 0 6px;cursor:pointer;opacity:.6';
-document.body.appendChild(b);
-var CSS='body{margin:0;padding:12px;background:#151b4b;color:#fff;font:15px Verdana,sans-serif}'
-+'button{font:14px Verdana,sans-serif;padding:6px 12px;cursor:pointer}'
-+'#now{background:#2a3698;border:3px solid #ff0;padding:12px;margin-bottom:12px}#now h2{margin:0 0 8px;font-size:18px}'
-+'.two{display:flex;gap:12px}.two>div{flex:1;min-width:0;background:#1d2675;padding:10px;overflow:hidden}.sol{border:2px solid #2da94e}'
-+'#now img{max-width:100%;max-height:30vh}#now p{margin:6px 0}a{color:#fff}'
-+'.teams{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:20px;margin:0 0 14px}.team{background:#fff;color:#000;border-radius:2px;padding:6px;min-width:112px;text-align:center}'
-+'.team .name{display:inline-block;min-width:100px;white-space:nowrap;font-weight:bold;font-size:20px;border-bottom:2px solid #000;margin-bottom:8px}'
-+'.team .points{background:#2a3698;color:#fff;font-weight:bold;font-size:20px;padding:3px}'
-+'.pm span{display:inline-block;width:45%;font:bold 30px/36px monospace;cursor:pointer;user-select:none}.pm .plus{color:#2da94e}.pm .minus{color:#f00}'
-+'table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{border:1px solid #000;padding:4px;vertical-align:top;font-size:12px}'
-+'td{background:#2a3698;cursor:pointer;overflow-wrap:anywhere}td:hover{outline:2px solid #ff0}td.done{opacity:.35}td.dbl{background:#d4a017;color:#000}td.rnd{outline:5px solid #ff0;outline-offset:-5px}td.dbl.rnd{outline-color:#fff}td.blink{animation:b .5s steps(1) infinite}@keyframes b{50%{outline-color:transparent}}td img,td video,td audio,td .q{display:none}td p{margin:2px 0}';
 // Felder mit Frage, und davon die noch nicht gespielten
 function cells(){return $$('.grid-row-questions .grid-cell')}
 function filled(){return cells().filter(function(c){return !c.querySelector('.cell').classList.contains('inert')})}
@@ -28,7 +12,7 @@ function dblFor(left){return dblMode==='auto'?left<=goldLimit():dblMode==='on'}
 function mark(c,on){
  c.toggleAttribute('data-double',on);
  if(!modal.is_open)return;
- var t=document.getElementById('question-title');t.textContent=t.textContent.replace(' – DOPPELTE PUNKTE','')+(on?' – DOPPELTE PUNKTE':'');sig='';
+ var t=document.getElementById('question-title');t.textContent=t.textContent.replace(' – DOPPELTE PUNKTE','')+(on?' – DOPPELTE PUNKTE':'');ver++;
 }
 function setDbl(mode){
  dblMode=mode;try{localStorage.setItem(DK,mode)}catch(e){}
@@ -36,29 +20,26 @@ function setDbl(mode){
  if(c)mark(c,dblFor(openCells().length+(c.classList.contains('inert')?1:0)));
  if(m&&mode==='off')m.remove();
 }
-function dblPanel(){
+function dblText(){
  var c=modal.is_open&&document.querySelector('.active-question'),n=goldLimit(),k=openCells().length-n;
- var s=c?(c.hasAttribute('data-double')?'Diese Frage zählt doppelt.':'Diese Frage zählt einfach.')
+ return c?(c.hasAttribute('data-double')?'Diese Frage zählt doppelt.':'Diese Frage zählt einfach.')
   :dblMode==='on'?'Gelten jetzt.':dblMode==='off'?'Abgeschaltet.':!n?'In diesem Quiz nicht vorgesehen.':k>0?'Beginnen nach '+k+(k===1?' weiteren Frage.':' weiteren Fragen.'):'Gelten jetzt.';
- return'<p id="dbl"><b>✖2 Doppelte Punkte:</b> '+[['auto','Automatik (letzte '+n+')'],['on','Immer an'],['off','Aus']].map(function(x){return'<button data-a="dbl'+x[0]+'"'+(dblMode===x[0]?' style="background:#ffd84d;font-weight:bold"':'')+'>'+x[1]+'</button>'}).join(' ')+' '+s+'</p>';
 }
 document.addEventListener('click',function(e){
- var c=e.target.closest&&e.target.closest('.grid-row-questions .grid-cell');if(!c)return;
+ var c=e.target.closest&&e.target.closest('.grid-row-questions .grid-cell');if(!c||c.querySelector('.cell.inert'))return;
+ var intro=document.getElementById('x-intro');if(intro)intro.remove(); // die Überraschungs-Tafel würde die Frage verdecken
  if(!c.classList.contains('inert'))c.toggleAttribute('data-double',dblFor(openCells().length));
  setTimeout(function(){mark(c,c.hasAttribute('data-double'))},0);
 },true);
 function part(c,s){var e=c.querySelector(s);return e?e.innerHTML:''}
+// Ton und Video der offenen Frage; die der Lösung erst, wenn sie gezeigt wird
+function medien(){return modal.is_open?$$('#question-modal audio,#question-modal video').filter(function(m){return !m.closest('.question')||solutionShown()}):[]}
 function short(html){var d=document.createElement('div');d.innerHTML=html.replace(/<br>|<\/p>/g,' $&');$$('img,video,audio,iframe',d).forEach(function(x){x.remove()});return d.textContent.trim()}
-function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
 function inMenu(){return document.getElementById('options').style.display!=='none'}
 function teams(){return $$('#teams .team').filter(function(t){return t.style.display!=='none'})}
 var st=document.createElement('style');
 st.textContent='.grid-cell.dbl,.grid-cell.dbl:hover,.grid-cell.dbl:focus,.grid-cell.dbl .cell{background:linear-gradient(135deg,#fff1a8,#d4a017 55%,#ffd84d)!important}.grid-cell.dbl .cell-inner{color:#000!important}';
 document.head.appendChild(st);
-var hs=document.createElement('style');
-hs.textContent='body.qm-on #teams .pointer,body.qm-on #qm-open{display:none}';
-document.head.appendChild(hs);
-setInterval(function(){document.body.classList.toggle('qm-on',!!(w&&!w.closed))},300);
 var told=false;
 function banner(){
  var o=document.createElement('div');o.id='dbl-msg';
@@ -79,7 +60,6 @@ var rs=document.createElement('style');
 rs.textContent='.grid-cell.rnd::after{border-radius:inherit;content:"";position:absolute;top:0;left:0;right:0;bottom:0;border:8px solid var(--accent);box-shadow:inset 0 0 18px var(--accent);z-index:5;pointer-events:none}.grid-cell.dbl.rnd::after{border-color:#fff;box-shadow:inset 0 0 18px #fff}.grid-cell.blink::after{animation:qmblink .5s steps(1) infinite}@keyframes qmblink{50%{opacity:0}}body.qm-on #rnd-btn{display:none}';
 document.head.appendChild(rs);
 var roller=null,picked=null;
-function show(){sig='';if(w&&!w.closed)draw()}
 function unpick(){clearTimeout(roller);roller=null;picked=null;cells().forEach(function(c){c.classList.remove('rnd','blink')})}
 function roll(){
  if(inMenu()||modal.is_open||roller)return;
@@ -92,12 +72,12 @@ function roll(){
   if(cur)cur.classList.remove('rnd');cur=next;cur.classList.add('rnd');n++;
   if(n<total)roller=setTimeout(step,60+340*Math.pow(n/total,3));
   else{roller=null;picked=cur;cur.classList.add('blink')}
-  show();
+  ver++;
  })();
 }
 var rb=document.createElement('button');
-rb.id='rnd-btn';rb.textContent='🎲 Zufall';
-rb.style.cssText=b.style.cssText+';top:calc(50% + 140px)';
+rb.id='rnd-btn';rb.className='side-btn';rb.textContent='🎲 Zufall';
+rb.style.top='calc(50% + 140px)';
 document.body.appendChild(rb);
 rb.addEventListener('click',function(e){e.stopPropagation();rb.blur();roll()});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.grid-row-questions .grid-cell'))unpick()},true);
@@ -131,7 +111,7 @@ function gateOpen(c,secs){
 function gateClose(start){
  if(!gate)return;gate.remove();gate=null;
  if(start!==false&&total&&modal.is_open){left=total*1000;end=Date.now()+left;running=true;last=total;tone(880,.2,.3)}
- sig='';tick();
+ ver++;tick();
 }
 ['keydown','keypress','keyup'].forEach(function(n){window.addEventListener(n,function(e){
  if(!gate||[' ','Enter','Escape'].indexOf(e.key)<0)return;e.preventDefault();e.stopImmediatePropagation();if(n==='keydown')gateClose();
@@ -160,12 +140,11 @@ function tick(){
  if(!(tcell&&total))return;
  tb.textContent=tlabel();
  var warn=left<=5000?'var(--warn)':'var(--accent)';tb.style.borderColor=warn;tb.style.color=left<=5000?'var(--warn)':'var(--fg)';
- if(w&&!w.closed){var x=w.document.getElementById('tm');if(x){x.textContent=tlabel();x.style.color=left<=5000?'#f66':'#fff'}var y=w.document.getElementById('tgo');if(y)y.textContent=running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)'}
 }
 setInterval(tick,100);
 document.addEventListener('keydown',function(e){if((e.key==='t'||e.key==='T')&&modal.is_open&&!e.target.isContentEditable)startStop()});
 var hist=[],ver=0,xOn=true,stealOn=false,thief=null;
-function bump(){ver++;show()}
+function bump(){ver++}
 var num=function(t){return parseInt(t.querySelector('.points').textContent,10)||0};
 var nam=function(t){return t.querySelector('.name').textContent.trim()};
 function setP(t,v){showDelta(t,v-num(t));var p=t.querySelector('.points');p.textContent=v;p.dispatchEvent(new Event('input',{bubbles:true}))}
@@ -190,7 +169,7 @@ function say(title,text,ms){
 var XS=(window.XCFG&&window.XCFG.steal)||500,XR=(window.XCFG&&window.XCFG.robin)||300;
 function xGate(title,text){
  gateClose(false);
- openGate(title,text,'2.6vw','x-msg');sig='';tick();
+ openGate(title,text,'2.6vw','x-msg');ver++;tick();
 }
 var X={
  dbl:['🎉 Doppelte Punkte!','Wer richtig antwortet, bekommt die doppelten Punkte.'],
@@ -267,19 +246,14 @@ function ceremony(){
  },800+2200*i)});
 }
 var wb=document.createElement('button');
-wb.id='win-btn';wb.textContent='🏆 Siegerehrung';
-wb.style.cssText=b.style.cssText+';top:auto;bottom:20px;opacity:1;display:none';
+wb.id='win-btn';wb.className='side-btn';wb.textContent='🏆 Siegerehrung';
+wb.style.cssText='top:auto;bottom:20px;opacity:1;display:none';
 document.body.appendChild(wb);
 wb.addEventListener('click',function(e){e.stopPropagation();ceremony()});
 setInterval(function(){
  var all=!inMenu()&&!modal.is_open&&cells().every(function(c){return c.classList.contains('inert')||c.querySelector('.cell').classList.contains('inert')});
- wb.style.display=all&&!(w&&!w.closed)?'block':'none';
+ wb.style.display=all&&!document.body.classList.contains('qm-on')?'block':'none';
 },250);
-function jokers(t,i){
- if(!stealOn)return'';
- if(thief&&thief!==t&&num(t)<=0)return'<div style="margin-top:4px;font-size:11px;color:#777">keine Punkte</div>';
- return'<div style="margin-top:4px"><button data-a="steal" data-i="'+i+'" style="padding:2px 5px;'+(thief===t?'background:var(--hl-bg)':'')+'">'+(!thief?'klaut':thief===t?'klaut ✓':'beklauen')+'</button></div>'}
-function tools(){return inMenu()?'':dblPanel()+'<p><button data-a="undo">↶ Punkte zurück</button> <button data-a="win">🏆 Siegerehrung</button> <button data-a="xshow">🎁 Überraschungen zeigen</button> <button data-a="xon">🎁 Überraschungen: '+(xOn?'an':'aus')+'</button>'+(stealOn?' <b>'+(!teams().some(function(t){return t!==thief&&num(t)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':thief?'Bei wem wird geklaut?':'Wer darf bis zu '+XS+' Punkte klauen?')+'</b> <button data-a="nosteal">Niemand klaut</button>':'')+'</p>'}
 function xdo(a,i){
  var t=teams()[i];
  if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
@@ -314,7 +288,7 @@ function tieStart(k){var g=ties()[k];if(!g)return;if(modal.is_open)modal.hide();
 function tieSolve(){
  var sol=parseN(TQ[tie.q].a),v=tie.g.map(parseN);
  if(isNaN(sol)){say('Stichfrage','Die Lösung ist keine Zahl.',3000);return}
- if(v.some(isNaN)){tie.warn='Bitte zuerst ausfüllen: Schätzung von '+join(tie.who.filter(function(t,i){return isNaN(v[i])}).map(nam))+' fehlt.';bump();if(w&&!w.closed){w.focus()}return}
+ if(v.some(isNaN)){tie.warn='Bitte zuerst ausfüllen: Schätzung von '+join(tie.who.filter(function(t,i){return isNaN(v[i])}).map(nam))+' fehlt.';bump();return}
  tie.warn='';
  var d=v.map(function(x){return Math.abs(x-sol)}),best=Math.min.apply(null,d);
  tie.res=tie.who.map(function(t,i){
@@ -325,58 +299,53 @@ function tieSolve(){
  }).sort(function(a,b){return a.d-b.d});
  tieShow();fanfare();
 }
-function tiePanel(){
- if(tie){var Q=TQ[tie.q];return'<div style="border:3px solid #ffd84d;padding:10px;margin-bottom:12px"><b>⚖ Stichfrage</b><p>'+esc(Q.q)+'<br>Lösung (nur für dich): <b>'+esc(String(Q.a))+'</b></p>'+(tie.res?'<p>Gewonnen: <b>'+esc(join(tie.res.filter(function(r){return r.win}).map(function(r){return r.n})))+'</b></p>':tie.who.map(function(t,i){return'<p style="display:inline-block;margin:0 14px 8px 0">'+esc(nam(t))+'<br><input data-f="guess" data-i="'+i+'" style="width:110px;font:18px var(--font);padding:4px" inputmode="decimal"></p>'}).join('')+(tie.warn?'<p style="background:#d8232a;color:var(--fg);padding:8px;font-weight:bold">'+esc(tie.warn)+'</p>':'')+'<br><button data-a="tsolve">Auflösen</button> <button data-a="tnext">Andere Frage</button> ')+'<button data-a="tclose">'+(tie.res?'Zurück zum Spiel':'Abbrechen')+'</button></div>'}
- return ties().map(function(g,k){return'<div style="border:3px solid #ffd84d;padding:8px;margin-bottom:8px">⚖ Gleichstand ('+num(g[0])+'): <b>'+esc(join(g.map(nam)))+'</b> <button data-a="tie" data-i="'+k+'">Stichfrage starten</button></div>'}).join('');
-}
-function draw(){
- if(!w||w.closed){clearInterval(timer);timer=null;return}
- var f=w.document.activeElement;if(f&&f.getAttribute('data-f'))return;
- var open=!!modal.is_open,act=document.querySelector('.active-question');
- var q=document.querySelector('#question-modal .modal-inner .question'),shown=open&&q&&q.style.display==='block';
+// Schnittstelle für das Quizmaster-Fenster (quizmaster.js): lesen und Aktionen auslösen
+function activeCell(){return modal.is_open?document.querySelector('.active-question'):null}
+function solutionShown(){var q=document.querySelector('#question-modal .modal-inner .question');return !!(modal.is_open&&q&&q.style.display==='block')}
+function state(){
  tick();
- var state=JSON.stringify([!!gate,ver,total,played(),inMenu(),open,shown,open&&act&&act.id,inMenu()?[]:teams().map(function(t){return[t.querySelector('.name').textContent,t.querySelector('.points').textContent]}),cells().map(function(c){return c.className})]);
- if(state===sig)return;sig=state;
- var now='';
- if(inMenu())now='<h2>Starte im Hauptfenster zuerst das Spiel.</h2>';
- else if(open&&act){
-  var col=+act.getAttribute('data-col'),cat=$$('.cat-cell')[col].textContent;
-  now='<h2>'+esc(cat)+' für '+esc(act.getAttribute('aria-label')==='Beantwortet'?act.querySelector('.cell-inner').textContent:act.getAttribute('aria-label'))+(act.hasAttribute('data-double')?' – DOPPELTE PUNKTE':'')+'</h2>'+(gate?'<p><button data-a="gate" style="background:var(--hl-bg);font-weight:bold">▶ Einblendung wegklicken und starten</button></p>':'')+(total?'<p><b id="tm" style="font-size:40px;margin-right:14px">'+tlabel()+'</b><button id="tgo" data-a="tstart">'+(running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> <button data-a="treset">↺ Neu</button></p>':'')+'<div class="two"><div><b>Frage</b>'+part(act,'.front')+'</div><div class="sol"><b>Lösung</b>'+part(act,'.back')+'</div></div><p><button data-a="reveal"'+(shown?' disabled':'')+'>Lösung aufdecken (Leertaste)</button> <button data-a="close">Frage schließen (Esc)</button></p>';
- } else now='<h2>Keine Frage offen. Klick unten auf ein Feld.</h2><button data-a="roll"'+(roller?' disabled':'')+'>🎲 Zufall</button>'+(picked?' <button data-a="openpick">Gewählte Frage öffnen</button>':'');
- var t=inMenu()?'':'<div class="teams">'+teams().map(function(x,i){return'<div class="team"><div class="name" contenteditable="true" data-f="name" data-i="'+i+'">'+esc(x.querySelector('.name').textContent)+'</div><div class="points" contenteditable="true" data-f="points" data-i="'+i+'">'+esc(x.querySelector('.points').textContent)+'</div><div class="pm"><span class="plus" data-a="plus" data-i="'+i+'">+</span><span class="minus" data-a="minus" data-i="'+i+'">-</span></div>'+jokers(x,i)+'</div>'}).join('')+'</div>';
- var rows=$$('.grid-row-questions'),h='<table><tr>'+$$('.cat-cell').map(function(c){return'<th>'+esc(c.textContent)+'</th>'}).join('')+'</tr>',n=0;
- rows.forEach(function(r){h+='<tr>';$$('.grid-cell',r).forEach(function(c){
-  var src=part(c,'.back');
-  h+='<td data-a="cell" data-i="'+(n++)+'" class="'+(c.classList.contains('inert')?'done':c.classList.contains('dbl')?'dbl':'')+(c.classList.contains('rnd')?' rnd':'')+(c.classList.contains('blink')?' blink':'')+'"><b>'+(xOn&&c.getAttribute('data-x')&&!c.hasAttribute('data-xused')?'★ ':'')+esc(c.querySelector('.cell-inner').textContent)+'</b><br>'+esc(short(src))+'</td>'});h+='</tr>'});
- var html='<div id="now">'+now+'</div>'+tiePanel()+tools()+'<div>'+t+'</div>'+h+'</table>',root=w.document.getElementById('root');
- if(root.x!==html){root.innerHTML=html;root.x=html;if(tie)$$('[data-f=guess]',root).forEach(function(x){x.value=tie.g[+x.getAttribute('data-i')]})}
+ var menu=inMenu(),list=menu?[]:teams(),act=activeCell();
+ return{menu:menu,cell:act&&act.id,shown:solutionShown(),gate:!!gate,ver:ver,timer:!!(act&&total),running:running,rolling:!!roller,picked:!!picked,
+  values:[pointsFor(false),pointsFor(true)],
+  media:medien().map(function(m){return{video:m.tagName==='VIDEO',solution:!!m.closest('.question'),playing:!m.paused&&!m.ended}}),
+  teams:list.map(function(t){return{name:t.querySelector('.name').textContent,points:t.querySelector('.points').textContent}}),
+  cells:cells().map(function(c){return c.className}),
+  x:{on:xOn,steal:stealOn,thief:list.indexOf(thief),amount:XS},
+  dbl:{mode:dblMode,n:goldLimit(),text:menu?'':dblText()},
+  ties:ties().map(function(g){return{points:num(g[0]),names:g.map(nam)}}),
+  tie:tie&&{q:TQ[tie.q].q,a:String(TQ[tie.q].a),names:tie.who.map(nam),guesses:tie.g,warn:tie.warn,winners:tie.res&&tie.res.filter(function(r){return r.win}).map(function(r){return r.n})}};
 }
-function doit(a,i){
- if(gate&&(a==='gate'||a==='reveal'||a==='close')){gateClose(a!=='close');if(a!=='close'){setTimeout(draw,60);return}}
- if(xdo(a,i)){setTimeout(draw,60);return}
+// im Quizmaster-Fenster ersetzen Knöpfe die Player, sonst läuft der Ton dort ein zweites Mal
+function noMedia(html){var d=document.createElement('template');d.innerHTML=html;$$('audio,video',d.content).forEach(function(m){m.remove()});return d.innerHTML}
+function question(){
+ var c=activeCell();if(!c)return null;
+ var label=c.getAttribute('aria-label');
+ return{title:$$('.cat-cell')[+c.getAttribute('data-col')].textContent+' für '+(label==='Beantwortet'?c.querySelector('.cell-inner').textContent:label)+(c.hasAttribute('data-double')?' – DOPPELTE PUNKTE':''),
+  front:noMedia(part(c,'.front')),back:noMedia(part(c,'.back'))};
+}
+function board(){
+ return{cats:$$('.cat-cell').map(function(c){return c.textContent}),rows:$$('.grid-row-questions').map(function(r){return $$('.grid-cell',r).map(function(c){
+  var has=function(n){return c.classList.contains(n)};
+  return{cls:(has('inert')?'done':has('dbl')?'dbl':'')+(has('rnd')?' rnd':'')+(has('blink')?' blink':''),star:!!(xOn&&c.getAttribute('data-x')&&!c.hasAttribute('data-xused')),points:c.querySelector('.cell-inner').textContent,text:short(part(c,'.back'))};
+ })})};
+}
+function action(a,i){
+ if(gate&&(a==='gate'||a==='reveal'||a==='close')){gateClose(a!=='close');if(a!=='close')return}
+ if(xdo(a,i))return;
  if(a==='reveal'&&modal.is_open)modal.reveal();
  else if(a==='close'&&modal.is_open)modal.hide();
+ else if(a==='media'||a==='rewind'){var m=medien()[i];if(!m)return;if(a==='rewind')m.currentTime=0;else if(m.paused||m.ended)m.play().catch(function(){});else m.pause()}
  else if(a==='tstart')startStop();
  else if(a==='treset')treset();
  else if(a==='roll')roll();
  else if(a==='openpick'){if(picked)picked.click()}
- else if(a==='cell'&&!inMenu()){if(modal.is_open)return;cells()[i].click()}
+ else if(a==='cell'&&!inMenu()){if(!modal.is_open)cells()[i].click()}
  else if(a==='plus'||a==='minus')teams()[i].querySelector('.'+a).click();
- setTimeout(draw,60);
 }
-b.addEventListener('click',function(e){
- e.stopPropagation();b.blur();
- w=window.open('','quizmaster','width=1000,height=750');
- if(!w){alert('Bitte Pop-ups für diese Seite erlauben.');return}
- var d=w.document;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><title>Quizmaster</title><style>'+CSS+'</style><div id="root"></div>');d.close();
- d.addEventListener('click',function(ev){var x=ev.target.closest('[data-a]');if(x)doit(x.getAttribute('data-a'),+x.getAttribute('data-i'))});
- d.addEventListener('input',function(ev){var x=ev.target,k=x.getAttribute('data-f');if(!k)return;if(k==='guess'){if(tie)tie.g[+x.getAttribute('data-i')]=x.value;return}var y=teams()[+x.getAttribute('data-i')].querySelector('.'+k);y.textContent=x.textContent;y.dispatchEvent(new Event('input',{bubbles:true}))});
- d.addEventListener('focusin',function(ev){if(ev.target.getAttribute('data-f')==='points')snap()});
- d.addEventListener('focusout',function(){sig='';setTimeout(draw,30)});
- d.addEventListener('keydown',function(ev){if(ev.target.getAttribute('data-f')){if(ev.key==='Enter'){ev.preventDefault();ev.target.blur()}return}if(ev.key==='t'||ev.key==='T')doit('tstart');else if(ev.key===' '){ev.preventDefault();doit('reveal')}else if(ev.key==='Escape')doit('close')});
- sig='';clearInterval(timer);timer=setInterval(draw,300);draw();if(window.bxWatch)bxWatch(d);
-});
-window.addEventListener('pagehide',function(){if(w&&!w.closed)w.close()});
+window.SHOW={state:state,question:question,board:board,action:action,snap:snap,
+ timer:function(){return{label:tlabel(),warn:left<=5000}},
+ guess:function(i,v){if(tie)tie.g[i]=v},
+ edit:function(i,field,text){var y=teams()[i].querySelector('.'+field);y.textContent=text;y.dispatchEvent(new Event('input',{bubbles:true}))}};
 })();
 
 // Das im Editor eingestellte Tempo anwenden, ohne Auswahl im Spiel

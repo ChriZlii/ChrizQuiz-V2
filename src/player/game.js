@@ -38,6 +38,17 @@ function showDelta(team, val){
     setTimeout(function(){ d.remove(); }, 2200);
 }
 
+/* was ein Klick auf Plus bzw. Minus gerade wert ist: 100 am Brett, sonst der Wert der offenen Frage */
+function pointsFor(minus){
+    var question = modal.is_open && document.querySelector(".active-question");
+    if(!question){ return 100; }
+    var val = parseInt(question.querySelector(".cell-inner").innerText, 10);
+    var doubled = question.hasAttribute("data-double");
+    if(doubled){ val *= 2; }
+    if(!minus && question.getAttribute("data-xon") === "dbl"){ val = doubled ? val / 2 * 3 : val * 2; }
+    return minus ? Math.round(val / 2) : val;
+}
+
 /* Klicks und Tasten auch für später erzeugte Elemente */
 function on(names, selector, handler){
     names.split(" ").forEach(function(name){
@@ -279,6 +290,7 @@ function resize(){
             })
 
             on("click", ".grid-row-questions .grid-cell", function(e){
+                if(this.querySelector(".cell.inert")) return; // leeres Feld: ohne Punktwert würde "+" den Stand zu NaN machen
                 current_cell = this;
                 modal.show(this);
             });
@@ -303,15 +315,7 @@ function resize(){
                 }
                 var question = modal.is_open && document.querySelector(".active-question");
                 var minus = this.classList.contains("minus");
-                var val = 100;
-                if(question){
-                    val = parseInt(question.querySelector(".cell-inner").innerText, 10);
-                    var doubled = question.hasAttribute("data-double");
-                    if(doubled){ val *= 2; }
-                    if(!minus && question.getAttribute("data-xon") === "dbl"){ val = doubled ? val / 2 * 3 : val * 2; }
-                    if(minus){ val = Math.round(val / 2); }
-                }
-                if(minus){ val = -val; }
+                var val = minus ? -pointsFor(true) : pointsFor(false);
                 $points.innerText = points + val;
                 showDelta($team, val);
                 if(question){
