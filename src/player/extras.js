@@ -236,9 +236,10 @@ function ceremony(){
  list.forEach(function(x){x.r=1+list.filter(function(y){return y.p>x.p||(y.p===x.p&&y.v>x.v)}).length});
  var o=document.createElement('div');o.id='x-win';
  o.style.cssText='position:fixed;inset:0;z-index:3500;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding-top:3vh';
- o.innerHTML='<div style="font:bold 5vh var(--font)">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div><button style="margin:3vh;padding:8px 20px;cursor:pointer">✖ Schließen</button><button style="margin:3vh;padding:8px 20px;cursor:pointer">📋 Rückblick</button>';
+ o.innerHTML='<div style="font:bold 5vh var(--font)">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div><button style="margin:3vh;padding:8px 20px;cursor:pointer">✖ Schließen</button><button style="margin:3vh;padding:8px 20px;cursor:pointer">📋 Rückblick</button><button style="margin:3vh;padding:8px 20px;cursor:pointer">📊 Statistik</button>';
  o.querySelector('button').addEventListener('click',function(e){e.stopPropagation();o.remove()});
  o.querySelectorAll('button')[1].addEventListener('click',function(e){e.stopPropagation();recap()});
+ o.querySelectorAll('button')[2].addEventListener('click',function(e){e.stopPropagation();stats()});
  o.addEventListener('click',function(e){e.stopPropagation()});
  document.body.appendChild(o);
  var places=[3,2,1].filter(function(r){return list.some(function(x){return x.r===r})}),top=o.querySelector('#x-top');
@@ -256,17 +257,24 @@ function recapText(c,s){
  var h=e&&e.querySelector('.wahl');if(!h)return e?short(e.innerHTML):'';
  var rest=e.cloneNode(true);$$('.wahl,.hints',rest).forEach(function(x){x.remove()});return(r?r.textContent+' ':'')+short(rest.innerHTML);
 }
+// bildschirmfüllende Auswertung; ein zweiter Aufruf schließt sie, eine andere ersetzt sie
+function panel(id,titel){
+ var alt=document.querySelector('.x-panel'),gleich=alt&&alt.id===id;if(alt)alt.remove();
+ if(gleich||inMenu())return null;if(modal.is_open)modal.hide();
+ var o=document.createElement('div');o.id=id;o.className='x-panel';
+ o.style.cssText='position:fixed;inset:0;z-index:3550;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding:3vh 6vw;font-size:2.4vh';
+ o.add=function(tag,text,css){var d=document.createElement(tag);d.textContent=text;d.style.cssText=css||'';o.appendChild(d);return d};
+ o.add('div',titel,'font:bold 5vh var(--font)');
+ o.addEventListener('click',function(e){e.stopPropagation()});
+ document.body.appendChild(o);return o;
+}
+function fertig(o){o.add('button','✖ Schließen','margin:3vh;padding:8px 20px;cursor:pointer').addEventListener('click',function(){o.remove()})}
 function recap(){
- var o=document.getElementById('x-rueck');if(o){o.remove();return}
- if(inMenu())return;if(modal.is_open)modal.hide();
+ var o=panel('x-rueck','📋 Rückblick');if(!o)return;var add=o.add;
  var names=teams().map(nam),ids=protokoll.map(function(p){return p.feld});
  var played=filled().filter(function(c){return c.classList.contains('inert')});
  var rank=function(c){var i=ids.indexOf(c.id);return i<0?ids.length:i};
  played.sort(function(a,b){return rank(a)-rank(b)});
- o=document.createElement('div');o.id='x-rueck';
- o.style.cssText='position:fixed;inset:0;z-index:3550;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding:3vh 6vw;font-size:2.4vh';
- function add(tag,text,css){var d=document.createElement(tag);d.textContent=text;d.style.cssText=css||'';o.appendChild(d);return d}
- add('div','📋 Rückblick','font:bold 5vh var(--font)');
  if(!played.length)add('p','Noch keine Frage gespielt.');
  played.forEach(function(c){
   add('h3',$$('.cat-cell')[+c.getAttribute('data-col')].textContent+' für '+c.querySelector('.cell-inner').textContent,'margin:3vh 0 .5vh;color:var(--accent)');
@@ -276,10 +284,33 @@ function recap(){
    return p.art==='plus'?'✓ '+names[p.team]+' +'+p.wert:p.art==='minus'?'✗ '+names[p.team]+' −'+Math.abs(p.wert):p.art==='klau'?'🔁 '+names[p.team]+' klaut '+p.wert:''}).filter(Boolean);
   add('div',wer.join('   ·   ')||'Keine Punkte vergeben.','opacity:.8;margin-top:.5vh');
  });
- var zu=add('button','✖ Schließen','margin:3vh;padding:8px 20px;cursor:pointer');
- zu.addEventListener('click',function(){o.remove()});
- o.addEventListener('click',function(e){e.stopPropagation()});
- document.body.appendChild(o);
+ fertig(o);
+}
+// Linienfarben, auch bei Farbschwäche unterscheidbar; ab dem 7. Team gestrichelt
+var FARBEN=['#e69f00','#56b4e9','#009e73','#d55e00','#cc79a7','#0072b2'];
+function stats(){
+ var o=panel('x-stat','📊 Statistik');if(!o)return;
+ var t=teams(),names=t.map(nam),cats=$$('.cat-cell').map(function(c){return c.textContent});
+ var reihe=protokoll.map(function(p){return p.vor}).concat([t.map(num)]);
+ if(!protokoll.length){o.add('p','Noch keine Punkte vergeben.');fertig(o);return}
+ var werte=names.map(function(x,i){var alt=0;return reihe.map(function(v){return alt=v[i]!==undefined?v[i]:alt})});
+ var alle=[].concat.apply([0],werte),min=Math.min.apply(null,alle),max=Math.max.apply(null,alle.concat(min+1));
+ var X=function(k){return 60+k*520/(reihe.length-1)},Y=function(v){return 280-(v-min)*260/(max-min)};
+ o.add('h3','Punkteverlauf','margin:2vh 0 0');
+ var svg='<svg viewBox="0 0 600 300" role="img" aria-label="Punkteverlauf" style="width:min(100%,110vh);fill:none">'
+  +[max,0,min].filter(function(v,i,l){return l.indexOf(v)===i}).map(function(v){return'<line x1="60" x2="580" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" opacity=".25"/><text x="54" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" style="fill:currentColor">'+v+'</text>'}).join('')
+  +werte.map(function(w,i){return'<polyline stroke="'+FARBEN[i%6]+'" stroke-width="3"'+(i>5?' stroke-dasharray="7 5"':'')+' points="'+w.map(function(v,k){return X(k)+','+Y(v)}).join(' ')+'"/>'}).join('')+'</svg>';
+ o.add('div','').innerHTML=svg;
+ var tab=o.add('table','','margin:2vh auto;border-collapse:collapse');
+ function zeile(tag,zellen,farbe){var tr=tab.insertRow();zellen.forEach(function(x,i){var c=document.createElement(tag);c.textContent=x;c.style.cssText='padding:.6vh 1.6vw;border-bottom:1px solid var(--card-line)'+(!i&&farbe?';border-left:1.2vh solid '+farbe:'');tr.appendChild(c)})}
+ zeile('th',['Team','Punkte','Richtig','Falsch','Geklaut','Stärkste Kategorie']);
+ names.forEach(function(name,i){
+  var mine=protokoll.filter(function(p){return p.team===i}),zahl=function(art){return mine.filter(function(p){return p.art===art}).length},summe={};
+  mine.forEach(function(p){var c=p.art==='plus'&&p.feld&&document.getElementById(p.feld);if(c){var k=cats[+c.getAttribute('data-col')];summe[k]=(summe[k]||0)+p.wert}});
+  var best=Object.keys(summe).sort(function(x,y){return summe[y]-summe[x]})[0];
+  zeile('td',[name,num(t[i]),zahl('plus'),zahl('minus'),mine.reduce(function(s,p){return s+(p.art==='klau'?p.wert:0)},0),best?best+' (+'+summe[best]+')':'–'],FARBEN[i%6]);
+ });
+ fertig(o);
 }
 var wb=document.createElement('button');
 wb.id='win-btn';wb.className='side-btn';wb.textContent='🏆 Siegerehrung';
@@ -292,7 +323,7 @@ setInterval(function(){
 },250);
 function xdo(a,i){
  var t=teams()[i];
- if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='recap')recap();else if(a==='fin')finStart();else if(a==='fclose')finClose();else if(a==='fnext'){if(fin)finNext()}else if(a==='fyes'||a==='fno')finScore(i,a==='fyes'?1:-1);else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
+ if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='recap')recap();else if(a==='stats')stats();else if(a==='fin')finStart();else if(a==='fclose')finClose();else if(a==='fnext'){if(fin)finNext()}else if(a==='fyes'||a==='fno')finScore(i,a==='fyes'?1:-1);else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
  else if(a==='xshow'){var v=document.getElementById('x-intro');if(v)v.remove();else intro(false)}
  else if(a.indexOf('dbl')===0)setDbl(a.slice(3));
  else if(a==='nosteal'){stealOn=false;thief=null}

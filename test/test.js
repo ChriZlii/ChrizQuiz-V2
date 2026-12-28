@@ -70,7 +70,7 @@ function parallel(n) {
     const i = nr++;
     if (teil ? i % teil[1] !== teil[0] : !woerter.some(w => name.toLowerCase().includes(w))) return;
     gelaufen++;
-    try { b.errors.length = 0; await fresh(); await fn(); assert.deepStrictEqual(b.errors, [], 'Skriptfehler'); console.log('ok     ', name); }
+    try { b.errors.length = 0; await fresh(); await fn(); assert.deepStrictEqual(b.errors, [], 'Skriptfehler '+b.errors.join(' / ')); console.log('ok     ', name); }
     catch (e) { fails++; console.log('FEHLER ', name, '-', e.message.split('\n').slice(0, 3).join(' ')); }
   };
 
@@ -483,6 +483,16 @@ function parallel(n) {
     await qm('[data-a=fyes][data-i="0"]'); await qm('[data-a=fyes][data-i="1"]'); await qm('[data-a=fno][data-i="1"]'); await qm('[data-a=fno][data-i="2"]');
     assert.deepStrictEqual(await points(), ['700', '0', '0']);
     await qm('[data-a=fclose]'); assert.strictEqual(await tafel(), '');
+  });
+
+  await test('Statistik: Verlauf, Bilanz, stärkste Kategorie, aus Quizmaster und Siegerehrung', async () => {
+    await party(); await openCell('cell-2-0'); await js(`document.querySelectorAll('#teams .minus')[1].click()`); await js(`document.querySelectorAll('#teams .plus')[0].click()`); await sleep(300); await key(' ', 32, 'Space'); await key('Escape', 27);
+    const zeilen = () => js(`[...document.querySelectorAll('#x-stat tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent).join('|'))`);
+    await qm('[data-a=stats]');
+    assert.deepStrictEqual((await zeilen()).slice(0, 2), ['Spieler 1|300|1|0|0|A (+300)', 'Spieler 2|-150|0|1|0|–']);
+    assert.strictEqual(await js(`document.querySelectorAll('#x-stat polyline').length`), 3);
+    await qm('[data-a=recap]'); assert.strictEqual(await js(`document.querySelectorAll('.x-panel').length + (document.getElementById('x-stat') ? 10 : 0)`), 1);
+    await qm('[data-a=recap]'); await qm('[data-a=win]'); await js(`document.querySelectorAll('#x-win button')[2].click()`); assert.strictEqual((await zeilen()).length, 3);
   });
 
   await test('Stichfrage und Siegerehrung', async () => {

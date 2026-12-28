@@ -51,7 +51,7 @@ function toolsView(s){
  var dbl='<p id="dbl"><b>✖2 Doppelte Punkte:</b> '+[['auto','Automatik (letzte '+d.n+')'],['on','Immer an'],['off','Aus']].map(function(m){return button('dbl'+m[0],m[1],null,d.mode===m[0]?' class="on"':'')}).join(' ')+' '+d.text+'</p>';
  var steal='';
  if(x.steal)steal=' <b>'+(!s.teams.some(function(t,i){return i!==x.thief&&parseInt(t.points,10)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':x.thief>=0?'Bei wem wird geklaut?':'Wer darf bis zu '+x.amount+' Punkte klauen?')+'</b> '+button('nosteal','Niemand klaut');
- return dbl+'<p>'+button('undo','↶ Punkte zurück')+' '+button('win','🏆 Siegerehrung')+' '+button('recap','📋 Rückblick')+' '+(s.hatFin&&!s.fin?button('fin','🏁 Finale')+' ':'')+button('xshow','🎁 Überraschungen zeigen')+' '+button('xon','🎁 Überraschungen: '+(x.on?'an':'aus'))+steal+'</p>';
+ return dbl+'<p>'+button('undo','↶ Punkte zurück')+' '+button('win','🏆 Siegerehrung')+' '+button('recap','📋 Rückblick')+' '+button('stats','📊 Statistik')+' '+(s.hatFin&&!s.fin?button('fin','🏁 Finale')+' ':'')+button('xshow','🎁 Überraschungen zeigen')+' '+button('xon','🎁 Überraschungen: '+(x.on?'an':'aus'))+steal+'</p>';
 }
 function boardView(){
  var b=game.board(),n=0;

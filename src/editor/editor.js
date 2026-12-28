@@ -325,6 +325,7 @@ function showHelp(){
   ['klaut / beklauen','Beim Klauen zuerst die Person anklicken, die klaut. Dann die, der etwas weggenommen wird. Sonst „Niemand klaut“.'],
   ['↶ Punkte zurück','Nimmt Punktänderungen Schritt für Schritt zurück.'],
   ['🏁 Finale','Mit dem Knopf <b>🏁 Finale</b> im Editor anlegen. Im Spiel startet es nur im Quizmaster-Fenster: Einsätze geheim eintippen (0 bis eigener Punktestand), <b>Frage zeigen</b>, <b>Lösung zeigen</b>, je Team richtig oder falsch.'],
+  ['📊 Statistik','Punkteverlauf und je Team richtige und falsche Antworten, geklaute Punkte und die stärkste Kategorie. Auch aus der Siegerehrung erreichbar.'],
   ['📋 Rückblick','Alle gespielten Fragen mit Lösung und wer Punkte bekommen oder verloren hat. Auch aus der Siegerehrung erreichbar.'],
   ['✖2 Doppelte Punkte','Automatik, immer an oder aus.'],
   ['🎁 Überraschungen','Übersicht für alle einblenden (benutzte sind grau) oder Überraschungen ganz abschalten.'],
