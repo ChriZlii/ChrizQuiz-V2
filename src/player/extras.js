@@ -236,8 +236,9 @@ function ceremony(){
  list.forEach(function(x){x.r=1+list.filter(function(y){return y.p>x.p||(y.p===x.p&&y.v>x.v)}).length});
  var o=document.createElement('div');o.id='x-win';
  o.style.cssText='position:fixed;inset:0;z-index:3500;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding-top:3vh';
- o.innerHTML='<div style="font:bold 5vh var(--font)">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div><button style="margin:3vh;padding:8px 20px;cursor:pointer">✖ Schließen</button>';
+ o.innerHTML='<div style="font:bold 5vh var(--font)">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div><button style="margin:3vh;padding:8px 20px;cursor:pointer">✖ Schließen</button><button style="margin:3vh;padding:8px 20px;cursor:pointer">📋 Rückblick</button>';
  o.querySelector('button').addEventListener('click',function(e){e.stopPropagation();o.remove()});
+ o.querySelectorAll('button')[1].addEventListener('click',function(e){e.stopPropagation();recap()});
  o.addEventListener('click',function(e){e.stopPropagation()});
  document.body.appendChild(o);
  var places=[3,2,1].filter(function(r){return list.some(function(x){return x.r===r})}),top=o.querySelector('#x-top');
@@ -247,6 +248,38 @@ function ceremony(){
   d.textContent=['🥇','🥈','🥉'][r-1]+' '+r+'. Platz: '+join(who.map(function(x){return x.n}))+' ('+who[0].p+')';top.appendChild(d);
   if(r===1){confetti();fanfare();o.querySelector('#x-rest').textContent=list.filter(function(x){return x.r>3}).map(function(x){return x.r+'. '+x.n+' ('+x.p+')'}).join('   ·   ')}else tone(440+120*(3-r),.4,.3);
  },800+2200*i)});
+}
+// Rückblick: jede gespielte Frage mit Lösung und wer laut Protokoll gewonnen oder verloren hat
+function recapText(c,s){
+ var e=c.querySelector(s),r=e&&e.querySelector('.wahl li[data-r]');
+ if(s==='.front'&&e){e=e.cloneNode(true);$$('.hints,.wahl',e).forEach(function(x){x.remove()});return short(e.innerHTML)||'(Bild, Ton oder Video)'}
+ var h=e&&e.querySelector('.wahl');if(!h)return e?short(e.innerHTML):'';
+ var rest=e.cloneNode(true);$$('.wahl,.hints',rest).forEach(function(x){x.remove()});return(r?r.textContent+' ':'')+short(rest.innerHTML);
+}
+function recap(){
+ var o=document.getElementById('x-rueck');if(o){o.remove();return}
+ if(inMenu())return;if(modal.is_open)modal.hide();
+ var names=teams().map(nam),ids=protokoll.map(function(p){return p.feld});
+ var played=filled().filter(function(c){return c.classList.contains('inert')});
+ var rank=function(c){var i=ids.indexOf(c.id);return i<0?ids.length:i};
+ played.sort(function(a,b){return rank(a)-rank(b)});
+ o=document.createElement('div');o.id='x-rueck';
+ o.style.cssText='position:fixed;inset:0;z-index:3550;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding:3vh 6vw;font-size:2.4vh';
+ function add(tag,text,css){var d=document.createElement(tag);d.textContent=text;d.style.cssText=css||'';o.appendChild(d);return d}
+ add('div','📋 Rückblick','font:bold 5vh var(--font)');
+ if(!played.length)add('p','Noch keine Frage gespielt.');
+ played.forEach(function(c){
+  add('h3',$$('.cat-cell')[+c.getAttribute('data-col')].textContent+' für '+c.querySelector('.cell-inner').textContent,'margin:3vh 0 .5vh;color:var(--accent)');
+  add('div',recapText(c,'.front'));
+  add('div',recapText(c,'.back'),'color:var(--good);font-weight:bold');
+  var wer=protokoll.filter(function(p){return p.feld===c.id&&names[p.team]!==undefined}).map(function(p){
+   return p.art==='plus'?'✓ '+names[p.team]+' +'+p.wert:p.art==='minus'?'✗ '+names[p.team]+' −'+Math.abs(p.wert):p.art==='klau'?'🔁 '+names[p.team]+' klaut '+p.wert:''}).filter(Boolean);
+  add('div',wer.join('   ·   ')||'Keine Punkte vergeben.','opacity:.8;margin-top:.5vh');
+ });
+ var zu=add('button','✖ Schließen','margin:3vh;padding:8px 20px;cursor:pointer');
+ zu.addEventListener('click',function(){o.remove()});
+ o.addEventListener('click',function(e){e.stopPropagation()});
+ document.body.appendChild(o);
 }
 var wb=document.createElement('button');
 wb.id='win-btn';wb.className='side-btn';wb.textContent='🏆 Siegerehrung';
@@ -259,7 +292,7 @@ setInterval(function(){
 },250);
 function xdo(a,i){
  var t=teams()[i];
- if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
+ if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='recap')recap();else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
  else if(a==='xshow'){var v=document.getElementById('x-intro');if(v)v.remove();else intro(false)}
  else if(a.indexOf('dbl')===0)setDbl(a.slice(3));
  else if(a==='nosteal'){stealOn=false;thief=null}

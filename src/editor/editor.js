@@ -316,6 +316,7 @@ function showHelp(){
   ['🎲 Zufall','Wählt ein offenes Feld aus. Mit <b>Gewählte Frage öffnen</b> geht es los.'],
   ['klaut / beklauen','Beim Klauen zuerst die Person anklicken, die klaut. Dann die, der etwas weggenommen wird. Sonst „Niemand klaut“.'],
   ['↶ Punkte zurück','Nimmt Punktänderungen Schritt für Schritt zurück.'],
+  ['📋 Rückblick','Alle gespielten Fragen mit Lösung und wer Punkte bekommen oder verloren hat. Auch aus der Siegerehrung erreichbar.'],
   ['✖2 Doppelte Punkte','Automatik, immer an oder aus.'],
   ['🎁 Überraschungen','Übersicht für alle einblenden (benutzte sind grau) oder Überraschungen ganz abschalten.'],
   ['⚖ Gleichstand','Erscheint bei gleichen Punkten (nicht 0) auf Platz 1 bis 3, sobald eine Frage gespielt ist. <b>Stichfrage starten</b>, Schätzungen eintragen, <b>Auflösen</b>: Wer näher liegt, steht vorn. <b>Andere Frage</b> wechselt, <b>Abbrechen</b> schließt.'],

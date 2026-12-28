@@ -461,6 +461,15 @@ function parallel(n) {
     await js(`openCell(0,0)`); assert.strictEqual(await js(`document.querySelector('[name=fR]:checked').value`), '2');
   });
 
+  await test('Rückblick: gespielte Fragen mit Lösung und Teams, aus Quizmaster und Siegerehrung', async () => {
+    await party(); await openCell('cell-2-0'); await js(`document.querySelectorAll('#teams .minus')[1].click()`); await js(`document.querySelectorAll('#teams .plus')[0].click()`); await sleep(300); await key(' ', 32, 'Space'); await key('Escape', 27);
+    const text = () => js(`document.getElementById('x-rueck')?.innerText || ''`);
+    await qm('[data-a=recap]'); const t = await text();
+    assert.match(t, /A für 300[\s\S]*Frage 20[\s\S]*Antwort 20[\s\S]*✗ Spieler 2 −150[\s\S]*✓ Spieler 1 \+300/);
+    await qm('[data-a=recap]'); assert.strictEqual(await text(), '');
+    await qm('[data-a=win]'); await js(`document.querySelectorAll('#x-win button')[1].click()`); assert.match(await text(), /Antwort 20/);
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);
