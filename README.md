@@ -19,7 +19,8 @@ Beim Speichern schreibt der Editor immer den aktuellen Player mit. Ein Quiz beko
 
 ```
 node build.js      # erzeugt dist/editor.html
-node test/test.js  # baut und testet (Node >= 22, Edge)
+node test/test.js  # baut und testet alles parallel, vor jedem Push (Node >= 22, Edge)
+node test/test.js Auswahl Timer  # nur passende Tests (Teil des Namens)
 ```
 
 `dist/editor.html` ist eingecheckt: nach Änderungen in `src/` neu bauen und mit committen.
@@ -33,7 +34,7 @@ src/demo.json Demo-Quiz beim Start
 
 ## Datenformat (`format: 1`)
 
-`{format, id, saved, title, cats[], rows[{points, cells[{q, a, all?, ann?, x?, art?, h?}]}], tie?, x?, theme?, dbl?}`
+`{format, id, saved, title, cats[], rows[{points, cells[{q, a, all?, ann?, x?, art?, h?, o?, r?}]}], tie?, x?, theme?, dbl?}`
 
 `theme`: `hell` oder `neon`, ohne Angabe „Modern dunkel“. Die Farben stehen oben in `src/player/theme.css`.
 

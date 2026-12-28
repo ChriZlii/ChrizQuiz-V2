@@ -85,7 +85,7 @@ var modal = {}
                 var t = teams_dom[i];
                 var name = t.querySelectorAll(".name")[0].textContent;
                 var points = t.querySelectorAll(".points")[0].textContent;
-                teams[i] = {name: name, points: points}
+                teams[i] = {name: name, points: points, fifty: t.hasAttribute("data-fifty")}
             }
 
             var inerts = {};
@@ -378,6 +378,7 @@ initial_state = {"page": "menu"}
             var t = teams[i];
             if(!t){
                 var t = teams[0].cloneNode(true)
+                t.removeAttribute("data-fifty");
                 teams[0].parentElement.appendChild(t);
                 t.querySelectorAll(".name")[0].textContent = "Spieler " + (i+1)
                 t.querySelectorAll(".points")[0].textContent = "0"
@@ -399,6 +400,7 @@ initial_state = {"page": "menu"}
                         var points = old_state.teams[i].points;
                         t.querySelectorAll(".name")[0].textContent = name
                         t.querySelectorAll(".points")[0].textContent = points
+                        t.toggleAttribute("data-fifty", !!old_state.teams[i].fifty)
                     }
                 }
 
@@ -427,6 +429,7 @@ initial_state = {"page": "menu"}
                 var t = teams[i];
                 t.querySelectorAll(".name")[0].textContent = "Spieler " + (i+1)
                 t.querySelectorAll(".points")[0].textContent = "0"
+                t.removeAttribute("data-fifty");
             }
             protokoll = [];
             document.querySelectorAll("[data-stufe]").forEach(function(c){ c.removeAttribute("data-stufe"); });
@@ -459,6 +462,7 @@ initial_state = {"page": "menu"}
 
     function hideModal(){
         modal.is_open = false;
+        document.body.classList.remove("wahl-offen");
         var div = document.getElementById("question-modal");
         div.style.display = "none";
         div.querySelectorAll(".modal-inner")[0].innerHTML = "";

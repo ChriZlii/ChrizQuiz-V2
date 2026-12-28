@@ -1,4 +1,6 @@
-// node test/test.js   (baut dist/editor.html und prüft Editor und Player)
+// node test/test.js                 alle Tests, parallel (vor einem Push)
+// node test/test.js Auswahl Timer   nur Tests, deren Name eines der Wörter enthält
+// Baut vorher dist/editor.html.
 const assert = require('assert'), fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const { browser, sleep } = require('./browser.js');
@@ -28,8 +30,22 @@ window.dump = async (d, p = '') => {
 };`;
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg==';
 
+const woerter = process.argv.slice(2).map(w => w.toLowerCase()), teil = process.env.TEIL?.split('/').map(Number);
+
+// ohne Auswahl: einmal bauen, dann in mehreren Prozessen mit je eigenem Browser testen
+function parallel(n) {
+  build();
+  let fehler = 0;
+  Promise.all(Array.from({ length: n }, (_, i) => new Promise(fertig => {
+    const p = require('child_process').spawn(process.execPath, [__filename], { env: { ...process.env, TEIL: i + '/' + n } });
+    for (const s of [p.stdout, p.stderr]) require('readline').createInterface({ input: s }).on('line', z => console.log(z));
+    p.on('close', code => { if (code) fehler++; fertig(); });
+  }))).then(() => { console.log(fehler ? 'Tests fehlgeschlagen' : 'alle Tests ok'); process.exitCode = fehler ? 1 : 0; });
+}
+
 (async () => {
-  const editor = build(), work = fs.mkdtempSync(path.join(os.tmpdir(), 'quizt-'));
+  if (!woerter.length && !teil) return parallel(+process.env.TEILE || 4);
+  const editor = teil ? path.join(__dirname, '../dist/editor.html') : build(), work = fs.mkdtempSync(path.join(os.tmpdir(), 'quizt-'));
   const b = await browser();
   const js = async expr => {
     const r = await b.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true });
@@ -49,8 +65,11 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   /* ein kleines Quiz mit Bild in Feld 0/0 */
   const sample = `MEDIA.clear(); data=emptyQuiz(5,5); data.title='Test <1>'; data.rows[0].cells[0]={q:toModel('<p>Team 1</p><p>val = -val; value="Reset"</p><img src="${PNG}">'),a:'<p>Antwort</p>'}; changed()`;
 
-  let fails = 0;
+  let fails = 0, nr = 0, gelaufen = 0;
   const test = async (name, fn) => {
+    const i = nr++;
+    if (teil ? i % teil[1] !== teil[0] : !woerter.some(w => name.toLowerCase().includes(w))) return;
+    gelaufen++;
     try { b.errors.length = 0; await fresh(); await fn(); assert.deepStrictEqual(b.errors, [], 'Skriptfehler'); console.log('ok     ', name); }
     catch (e) { fails++; console.log('FEHLER ', name, '-', e.message.split('\n').slice(0, 3).join(' ')); }
   };
@@ -420,6 +439,28 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await js(`closeCell(false); openCell(0,1)`); assert.strictEqual(await js(`document.querySelectorAll('.fH')[2].value`), '');
   });
 
+  await test('Auswahlfrage: 50:50 je Team einmal, richtige Antwort grün, kein Timer aus Antworten', async () => {
+    await party(`data.rows[2].cells[0]={q:'<p>Wie lange?</p>',a:'<p>x</p>',art:'mc',o:['30 Minuten','b','c','d'],r:1}; data.rows[2].cells[1]={q:'<p>y</p>',a:'<p>y</p>',art:'mc',o:['a','b','c','d'],r:0};`);
+    const weg = () => js(`[...document.querySelectorAll('#question-modal .answer .wahl li.weg')].length`);
+    const knopf = i => js(`document.querySelectorAll('#teams .fifty')[${i}].click()`);
+    await openCell('cell-2-0'); assert.ok(!await js('SHOW.state().timer')); assert.strictEqual(await weg(), 0);
+    await knopf(0); assert.strictEqual(await weg(), 2);
+    assert.strictEqual(await js(`document.querySelectorAll('#question-modal .answer .wahl li[data-r].weg').length`), 0);
+    await knopf(1); assert.strictEqual(await js(`SHOW.state().teams[1].fifty`), false);
+    await key(' ', 32, 'Space'); assert.strictEqual(await js(`document.querySelector('#question-modal .answer .wahl li.richtig').textContent`), 'b');
+    await key('Escape', 27);
+    await load(path.join(work, 'spiel/party.html')); await js(`document.getElementById('submit').click()`); await sleep(900); await js(`document.getElementById('x-intro')?.click()`);
+    await openCell('cell-2-1'); await knopf(0); assert.strictEqual(await weg(), 0);
+    await js(`document.getElementById('qm-open').click()`); await sleep(500); await qm('[data-a=fifty][data-i="1"]'); assert.strictEqual(await weg(), 2);
+  });
+
+  await test('Auswahlfrage: im Editor eingegeben und mitgespeichert', async () => {
+    await js(`data=emptyQuiz(2,2); changed(); render(); openCell(0,0); document.getElementById('fArt').value='mc'; document.getElementById('fArt').onchange(); eds[0].set('<p>?</p>'); eds[1].set('x'); document.querySelectorAll('.fO').forEach((e,i)=>e.value=i<3?'A'+i:''); document.querySelectorAll('[name=fR]')[2].checked=true; closeCell(true)`);
+    assert.deepStrictEqual(await js(`(c=>[c.o,c.r])(checkQuiz(JSON.parse(JSON.stringify(data))).rows[0].cells[0])`), [['A0', 'A1', 'A2', ''], 2]);
+    assert.match(await js(`hints().map(h=>h.text).join('|')`), /Antwortmöglichkeit fehlt/);
+    await js(`openCell(0,0)`); assert.strictEqual(await js(`document.querySelector('[name=fR]:checked').value`), '2');
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);
@@ -632,6 +673,6 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
   await b.close();
   fs.rmSync(work, { recursive: true, force: true });
-  console.log(fails ? fails + ' Test(s) fehlgeschlagen' : 'alle Tests ok');
-  process.exitCode = fails ? 1 : 0;
+  console.log(fails ? fails + ' Test(s) fehlgeschlagen' : gelaufen + ' Test(s) ok');
+  process.exitCode = fails || !gelaufen ? 1 : 0;
 })();

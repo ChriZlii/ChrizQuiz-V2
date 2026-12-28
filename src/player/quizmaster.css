@@ -36,3 +36,5 @@ td.dbl { background: #d4a017; color: #000; }
 td.rnd { outline: 5px solid var(--accent); outline-offset: -5px; }
 td.blink { animation: b .5s steps(1) infinite; }
 @keyframes b { 50% { outline-color: transparent; } }
+.wahl { list-style: upper-alpha; }
+.wahl li[data-r] { font-weight: 800; text-decoration: underline; }

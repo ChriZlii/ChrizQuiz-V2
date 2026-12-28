@@ -53,6 +53,7 @@ function checkQuiz(q) {
       if (c.all) n.all = true;
       if (c.ann) n.ann = true;
       if (c.art === 'bild') n.art = c.art;
+      if (c.art === 'mc') { n.art = c.art; n.o = [0, 1, 2, 3].map(i => String((c.o || [])[i] || '')); n.r = [0, 1, 2, 3].includes(c.r) ? c.r : 0; }
       if (c.art === 'hinweise') { n.art = c.art; n.h = [0, 1, 2, 3].map(i => String((c.h || [])[i] || '')); }
       if (['dbl', 'steal', 'duel', 'robin', 'none'].includes(c.x)) n.x = c.x;
       return n;

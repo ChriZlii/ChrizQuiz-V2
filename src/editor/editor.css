@@ -38,6 +38,7 @@ input::placeholder,.cat:empty:before{color:#aab0e6}
 .tb .sep{width:1px;background:#ccc;margin:0 5px}
 #modal .work{flex:1;min-height:0;display:flex}.opts{width:300px;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:10px 10px 10px 0}.opts fieldset{flex:none;margin:0;border:1px solid #ccc;background:#fff;padding:6px 12px 10px}
 .opts legend{font-weight:bold;font-size:14px}.opts label{display:block;cursor:pointer;margin:3px 0}.opts select{width:100%;font:inherit;padding:4px}.opts small{display:block;margin-top:5px;color:#555}
-.foot{display:flex;justify-content:space-between;gap:10px;padding:10px;border-top:1px solid #ccc}#fHin input{display:block;width:100%;box-sizing:border-box;margin-top:6px}
+.foot{display:flex;justify-content:space-between;gap:10px;padding:10px;border-top:1px solid #ccc}#fMc label{display:flex;gap:6px;margin-top:6px}#fMc .fO{flex:1;min-width:0}
+#fHin input{display:block;width:100%;box-sizing:border-box;margin-top:6px}
 #ok{background:#2a3698;color:#fff;border:0;border-radius:4px;padding:8px 28px;font-weight:bold}
 @media(max-width:900px){#modal .work{flex-direction:column;overflow:auto}#modal .cols{flex:none}.opts{width:auto;overflow:visible;padding-left:10px}}

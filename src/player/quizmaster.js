@@ -13,7 +13,7 @@ function teamsView(s){
   var joker='';
   if(x.steal)joker=x.thief>=0&&x.thief!==i&&!(parseInt(t.points,10)>0)?'<div class="joker">keine Punkte</div>':'<div class="joker">'+button('steal',x.thief<0?'klaut':x.thief===i?'klaut ✓':'beklauen',i,x.thief===i?' class="on"':'')+'</div>';
   var field=function(f){return'<div class="'+f+'" contenteditable="true" data-f="'+f+'" data-i="'+i+'">'+esc(t[f])+'</div>'};
-  return'<div class="team">'+field('name')+field('points')+'<div class="pm"><span class="plus" data-a="plus" data-i="'+i+'">+'+s.values[0]+'</span><span class="minus" data-a="minus" data-i="'+i+'">−'+s.values[1]+'</span></div>'+joker+'</div>';
+  return'<div class="team">'+field('name')+field('points')+'<div class="pm"><span class="plus" data-a="plus" data-i="'+i+'">+'+s.values[0]+'</span><span class="minus" data-a="minus" data-i="'+i+'">−'+s.values[1]+'</span></div>'+joker+(s.wahl?'<div class="joker">'+button('fifty',t.fifty?'50:50 benutzt':'50:50',i,t.fifty||s.halb?' disabled':'')+'</div>':'')+'</div>';
  }).join('');
 }
 function questionView(s){
