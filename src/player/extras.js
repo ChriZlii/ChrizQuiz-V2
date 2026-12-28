@@ -168,7 +168,7 @@ var hist=[],ver=0,xOn=true,stealOn=false,thief=null;
 function bump(){ver++;show()}
 var num=function(t){return parseInt(t.querySelector('.points').textContent,10)||0};
 var nam=function(t){return t.querySelector('.name').textContent.trim()};
-function setP(t,v){var p=t.querySelector('.points');p.textContent=v;p.dispatchEvent(new Event('input',{bubbles:true}))}
+function setP(t,v){showDelta(t,v-num(t));var p=t.querySelector('.points');p.textContent=v;p.dispatchEvent(new Event('input',{bubbles:true}))}
 function snap(){hist.push(teams().map(function(t){return[t,num(t)]}));if(hist.length>60)hist.shift()}
 function undo(){while(hist.length){var h=hist.pop();if(h.some(function(x){return num(x[0])!==x[1]})){h.forEach(function(x){setP(x[0],x[1])});break}}bump()}
 function later(f,ms){setTimeout(f,ms)}

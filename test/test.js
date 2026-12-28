@@ -293,6 +293,20 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.deepStrictEqual(r, [4, 0, 'auto']);
   });
 
+  await test('Übertragung: Punktänderung erscheint groß am Team, Frage öffnet sich aus dem Feld', async () => {
+    await party(); await setPoints([900, 0, 100]);
+    const deltas = () => js(`[...document.querySelectorAll('.delta')].map(d=>d.textContent)`);
+    const anims = () => js(`document.getElementById('question-modal').getAnimations().length`);
+    await openCell('cell-0-1'); assert.deepStrictEqual(await deltas(), ['-300', '+300']); await closeGate(); await key('Escape', 27); await sleep(2500);
+    assert.deepStrictEqual(await deltas(), []);
+    assert.strictEqual(await js(`document.getElementById('cell-2-0').click(); document.getElementById('question-modal').getAnimations().length`), 1);
+    await sleep(900); assert.strictEqual(await anims(), 0);
+    const r = await js(`(()=>{const t=document.querySelectorAll('#teams .team')[1]; t.querySelector('.plus').click(); t.querySelector('.plus').click();
+      const d=document.querySelector('.delta'), a=d.getBoundingClientRect(), b=t.getBoundingClientRect();
+      return [document.querySelectorAll('.delta').length, d.textContent, Math.abs(a.x+a.width/2-b.x-b.width/2)<b.width/2, a.bottom<=b.bottom, parseFloat(getComputedStyle(d).fontSize)>=32]})()`);
+    assert.deepStrictEqual(r, [1, '+300', true, true, true]);
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);

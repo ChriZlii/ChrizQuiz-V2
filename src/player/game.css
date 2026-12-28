@@ -62,6 +62,10 @@ a { color: inherit; }
 .pointer .plus { background: var(--good); }
 .pointer .minus { background: var(--bad); }
 
+.delta { position: fixed; z-index: 3100; pointer-events: none; transform: translateX(-50%); white-space: nowrap; background: var(--good); color: var(--ov-bg); font-size: max(32px, 8vh); font-weight: 900; line-height: 1.2; padding: 0 2vmin; border-radius: var(--radius); box-shadow: var(--shadow); animation: delta 2.2s forwards; }
+.delta.minus { background: var(--bad); }
+@keyframes delta { 0% { opacity: 0; transform: translateX(-50%) scale(.4); } 12% { opacity: 1; transform: translateX(-50%) scale(1.15); } 20%, 80% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -40%); } }
+
 /* Frage */
 #question-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: var(--teams-h, 20vh); z-index: 1000; flex-direction: column; background: var(--bg) var(--bg2); }
 #modal-header { display: grid; grid-template-columns: auto 1fr auto; gap: 2vw; align-items: center; padding: 1.6vmin 2vmin 0; }

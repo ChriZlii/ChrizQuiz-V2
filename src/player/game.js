@@ -25,6 +25,19 @@ function shrink_in_place(el, max, min){
     el.style.fontSize = lo + "px";
 }
 
+/* Punktänderung groß über dem Team, damit man sie auch in der Übertragung sieht */
+function showDelta(team, val){
+    if(team.delta){ team.delta.remove(); }
+    if(!val){ return; }
+    var r = team.getBoundingClientRect(), d = team.delta = document.createElement("div");
+    d.className = val < 0 ? "delta minus" : "delta";
+    d.textContent = (val > 0 ? "+" : "") + val;
+    d.style.left = r.left + r.width / 2 + "px";
+    d.style.bottom = window.innerHeight - r.top + "px";
+    document.body.appendChild(d);
+    setTimeout(function(){ d.remove(); }, 2200);
+}
+
 /* Klicks und Tasten auch für später erzeugte Elemente */
 function on(names, selector, handler){
     names.split(" ").forEach(function(name){
@@ -300,6 +313,7 @@ function resize(){
                 }
                 if(minus){ val = -val; }
                 $points.innerText = points + val;
+                showDelta($team, val);
                 if(question){
                     question.classList.add("inert");
                 }
@@ -584,6 +598,14 @@ initial_state = {"page": "menu"}
 
         var div_modal = document.getElementById('question-modal')
     div_modal.style.display = "flex";
+    if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        /* die Frage wächst aus dem angeklickten Feld */
+        var c = cell.getBoundingClientRect(), m = div_modal.getBoundingClientRect();
+        div_modal.animate([
+            {transformOrigin: "0 0", transform: "translate(" + (c.left - m.left) + "px," + (c.top - m.top) + "px) scale(" + c.width / m.width + "," + c.height / m.height + ")", opacity: .4},
+            {transformOrigin: "0 0", transform: "none", opacity: 1}
+        ], {duration: 500, easing: "ease-in-out"});
+    }
 
     var inner = document.querySelectorAll("#question-modal .modal-inner")[0];
         inner.innerHTML = cell.querySelectorAll(".answer")[0].outerHTML + "\n" + cell.querySelectorAll(".question")[0].outerHTML;
