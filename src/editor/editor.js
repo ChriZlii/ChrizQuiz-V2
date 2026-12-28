@@ -17,7 +17,7 @@ function btn(t,title,fn){const b=el('button','',t);b.title=title;b.onclick=e=>{e
 function move(arr,i,j){if(j>=0&&j<arr.length)arr.splice(j,0,arr.splice(i,1)[0])}
 function render(){
  const g=$('grid'),n=data.cats.length;g.innerHTML='';g.style.gridTemplateColumns=`50px repeat(${n},minmax(130px,1fr)) 40px`;
- $('title').value=data.title;$('theme').value=data.theme||'dunkel';$('dblN').value=data.dbl??'';history_buttons();
+ $('title').value=data.title;$('theme').value=data.theme||'dunkel';$('dblN').value=data.dbl??'';history_buttons();hintButton();
  g.append(el('div'));
  data.cats.forEach((c,i)=>{const d=el('div','cat');d.contentEditable=true;d.textContent=c;d.onblur=()=>{act(()=>data.cats[i]=d.textContent.trim(),true);d.textContent=data.cats[i]};d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.blur()}};g.append(d)});
  g.append(el('div'));
@@ -75,7 +75,8 @@ function shrink(f,fn){const rd=new FileReader();rd.onload=()=>{if(/gif|svg/.test
 eds=[makeField('Frage','Was die Teams zuerst sehen.'),makeField('Richtige Antwort','Erscheint mit der Leertaste.')];
 eds.forEach(e=>{e.ed.ondragover=ev=>ev.preventDefault();e.ed.ondrop=ev=>{const f=ev.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){ev.preventDefault();shrink(f,u=>e.ed.insertAdjacentHTML('beforeend',`<img src="${u}">`))}}});
 function openCell(r,c){cur=[r,c];const x=data.rows[r].cells[c];eds[0].set(toView(x.q));eds[1].set(toView(x.a));$('fAll').checked=!!x.all;$('fAnn').checked=!!x.ann;$('fSur').value=x.x||'';$('fSur').onchange();start=eds[0].get()+eds[1].get()+!!x.all+!!x.ann+$('fSur').value;$('mtitle').textContent=(data.cats[c]||'Kategorie')+' für '+data.rows[r].points;$('modal').style.display='flex';eds[0].ed.focus()}
-function closeCell(save){if(save){const[r,c]=cur,q=eds[0].get(),a=eds[1].get();const n={q:toModel(q),a:toModel(a)},s=$('fSur').value;if(s)n.x=s;else{if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}act(()=>data.rows[r].cells[c]=n)}else if(eds[0].get()+eds[1].get()+$('fAll').checked+$('fAnn').checked+$('fSur').value!==start&&!confirm('Änderungen verwerfen?'))return;$('modal').style.display='none'}
+function cellNow(){const n={q:toModel(eds[0].get()),a:toModel(eds[1].get())},s=$('fSur').value;if(s)n.x=s;else{if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}return n}
+function closeCell(save){if(save){const[r,c]=cur,n=cellNow();act(()=>data.rows[r].cells[c]=n)}else if(eds[0].get()+eds[1].get()+$('fAll').checked+$('fAnn').checked+$('fSur').value!==start&&!confirm('Änderungen verwerfen?'))return;$('modal').style.display='none'}
 $('fSur').onchange=()=>{$('fAll').disabled=$('fAnn').disabled=!!$('fSur').value};
 $('ok').onclick=()=>closeCell(true);$('close').onclick=()=>closeCell(false);
 
@@ -168,15 +169,46 @@ $('theme').onchange=e=>act(()=>{if(e.target.value==='dunkel')delete data.theme;e
 
 $('dblN').onchange=e=>act(()=>{const v=e.target.value;if(v!==''&&+v>=0)data.dbl=Math.floor(+v);else{delete data.dbl;e.target.value=''}},true);
 
-$('preview').onclick=()=>{
+function preview(quiz,ready){
  const o=document.createElement('div');o.id='pv';o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
  o.innerHTML='<div style="display:flex;gap:10px;align-items:center;justify-content:center;padding:6px;background:#ff0;color:#000;font:bold 15px sans-serif">VORSCHAU – so sehen es die Spieler <button id="pvNew">↺ Neu starten</button><button id="pvClose">✖ Zurück zum Editor</button></div>';
  const f=document.createElement('iframe');f.style.cssText='flex:1;border:0;width:100%';f.allow='autoplay; fullscreen';o.append(f);document.body.append(o);
  /* eigene Kennung, damit die Vorschau den echten Spielstand nicht anfasst */
- const load=()=>{f.srcdoc=fileHTML({...data,id:data.id+'-vorschau'});f.onload=()=>f.contentWindow.focus()};load();
+ const load=()=>{f.srcdoc=fileHTML(quiz);f.onload=()=>{f.contentWindow.focus();if(ready)ready(f.contentDocument)}};load();
  const over=document.body.style.overflow;document.body.style.overflow='hidden';
  o.querySelector('#pvNew').onclick=load;
  o.querySelector('#pvClose').onclick=()=>{o.remove();document.body.style.overflow=over};
+}
+$('preview').onclick=()=>preview({...data,id:data.id+'-vorschau'});
+/* nur das offene Feld: ein Quiz mit 1×1, ohne alten Spielstand, die Frage gleich geöffnet */
+$('pvCell').onclick=()=>{
+ const[r,c]=cur,cell=cellNow(),id=data.id+'-feld';
+ if(!cell.q&&!cell.a)return alert('Das Feld ist noch leer.');
+ Object.keys(localStorage).filter(k=>k.includes(id)).forEach(k=>localStorage.removeItem(k));
+ preview({...data,id,dbl:0,x:{...data.x,rest:false},cats:[data.cats[c]],rows:[{points:data.rows[r].points,cells:[cell]}]},d=>{
+  d.getElementById('submit').click();
+  setTimeout(()=>{d.getElementById('x-intro')?.click();d.getElementById('cell-0-0')?.click()},700)});
+};
+/* Hinweise vor dem Speichern: nur eine Anzeige, Speichern bleibt immer möglich */
+const BIG=10e6;
+function hints(){
+ const out=[];
+ data.rows.forEach((row,r)=>row.cells.forEach((cell,c)=>{
+  const add=text=>out.push({r,c,text:(data.cats[c]||'Kategorie '+(c+1))+' für '+row.points+': '+text});
+  if(!cell.q&&!cell.a)return add('leer');
+  if(!cell.q)add('Frage fehlt');
+  if(!cell.a)add('Antwort fehlt');
+  ((cell.q+cell.a).match(/media\/[\w.-]+/g)||[]).forEach(m=>{const size=(MEDIA.get(m.slice(6))||'').length*.75;if(size>BIG)add('Datei sehr groß ('+Math.round(size/1e6)+' MB)')})}));
+ return out;
+}
+function hintButton(){const n=hints().length,b=$('check');b.hidden=!n;b.textContent='⚠ '+n+(n===1?' Hinweis':' Hinweise')}
+$('check').onclick=()=>{
+ const d=el('dialog');d.id='hints';d.style.cssText='border:0;border-radius:10px;padding:20px 24px;width:min(480px,92vw);max-height:85vh;font:15px/1.5 Verdana,sans-serif;box-shadow:0 10px 40px #0008';
+ d.append(el('h3','','⚠ Das fehlt noch oder ist auffällig'));
+ const ul=el('ul');ul.style.paddingLeft='18px';
+ hints().forEach(h=>{const li=el('li'),b=btn('','Feld öffnen',()=>{d.close();openCell(h.r,h.c)});b.textContent=h.text;b.style.cssText='border:0;background:none;padding:2px 0;font:inherit;text-align:left;text-decoration:underline;cursor:pointer';li.append(b);ul.append(li)});
+ d.append(ul,btn('Schließen','',()=>d.close()));
+ d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();document.body.append(d);d.showModal();
 };
 $('xbtn').onclick=()=>{
  const d=document.createElement('dialog');d.id='xd';d.style.cssText='border:0;border-radius:10px;padding:22px;width:min(420px,90vw);font:15px/1.5 Verdana,sans-serif;box-shadow:0 10px 40px #0008';
@@ -212,6 +244,7 @@ function showHelp(){
   ['+ Spalte','Fügt rechts eine neue Kategorie an.'],
   ['Design','Wählt das Aussehen des Spiels. Mit <b>▶ Vorschau</b> siehst du es sofort.'],
   ['▶ Vorschau','Zeigt das Spiel so, wie die Spieler es sehen. Es wird dabei nichts gespeichert.'],
+  ['⚠ Hinweise','Erscheint, wenn Felder leer sind, Fragen oder Antworten fehlen oder Dateien sehr groß sind. Ein Klick listet sie auf. Speichern geht trotzdem.'],
   ['⚖ Stichfrage','Deine eigene Schätzfrage für einen Gleichstand. Ohne eigene kommen die eingebauten.'],
   ['★ Überraschungen','Legt fest, wie viele Punkte geklaut werden, wie viele Robin Hood abgibt und ob nicht platzierte Überraschungen zufällig versteckt werden.'],
   ['❓ Anleitung','Öffnet dieses Fenster.'],
@@ -219,6 +252,7 @@ function showHelp(){
   ['💾 Speichern','Beim ersten Mal wählst du: eine Datei (zum Weitergeben) oder ein Ordner (Medien einzeln). Geht auch mit Strg+S.'],
   ['Speichern unter','Legt eine Kopie an, auch im anderen Format.']])
  +table('Im Fragefenster',[
+  ['▶ Feld ansehen','Zeigt nur dieses Feld so, wie die Spieler es sehen. Übernommen wird dabei nichts.'],
   ['🖼 Link / ⬆ Bild','Fügt ein Bild aus dem Internet oder vom Computer ein.'],
   ['🎵 Musik','Fügt eine Tondatei ein. Der Ton startet erst mit dem Play-Knopf.'],
   ['Tempo','Links neben der Datei eintippen, zum Beispiel 2 oder 0,5. Von 0,1 bis 10. Im Spiel läuft der Ton in diesem Tempo.'],
@@ -308,7 +342,7 @@ async function loadImages(auto){
 $('imgbtn').onclick=()=>webImages().length?loadImages(false):alert('Alle Bilder stecken schon in der Datei.');
 addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if($('modal').style.display==='flex')closeCell(true);document.activeElement.blur();save(false)}
- else if(e.key==='Escape'&&$('modal').style.display==='flex')closeCell(false)});
+ else if(e.key==='Escape'&&$('modal').style.display==='flex'&&!$('pv'))closeCell(false)});
 addEventListener('beforeunload',e=>{if(dirty||$('modal').style.display==='flex'){e.preventDefault();e.returnValue=''}});
 /* Start: mit dem Demo-Quiz; eine liegengebliebene Sicherung zuerst anbieten */
 function demo(){const d=JSON.parse(JSON.stringify(window.DEMO));d.rows.forEach(r=>r.cells.forEach(c=>{c.q=toModel(c.q);c.a=toModel(c.a)}));return{...d,format:FORMAT,id:newId(),saved:0}}

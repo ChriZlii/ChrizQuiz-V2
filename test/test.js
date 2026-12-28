@@ -415,6 +415,38 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await js('dirty=false');
   });
 
+  await test('Editor: Hinweise zählen leere Felder, fehlende Antworten und große Medien', async () => {
+    await fresh();
+    const check = () => js(`(()=>{const b=document.getElementById('check'); return b.hidden?'':b.textContent})()`);
+    await js(`document.querySelectorAll('dialog').forEach(d=>d.close()); data=emptyQuiz(2,2); data.cats=['Erde','Luft']; render()`);
+    assert.strictEqual(await check(), '⚠ 4 Hinweise');
+    await js(`data.rows.forEach(r=>r.cells.forEach(c=>{c.q='<p>F</p>'; c.a='<p>A</p>'})); render()`);
+    assert.strictEqual(await check(), '');
+    await js(`MEDIA.set('gross.mp4','data:video/mp4;base64,'+'A'.repeat(14e6)); data.rows[0].cells[1].a=''; data.rows[1].cells[0].q='<video src="media/gross.mp4"></video>'; render()`);
+    assert.strictEqual(await check(), '⚠ 2 Hinweise');
+    const list = await js(`document.getElementById('check').click(); [...document.querySelectorAll('#hints li')].map(e=>e.textContent)`);
+    assert.deepStrictEqual(list, ['Luft für 100: Antwort fehlt', 'Erde für 200: Datei sehr groß (11 MB)']);
+    await js(`document.querySelector('#hints li button').click()`); await sleep(300);
+    assert.strictEqual(await js(`document.getElementById('mtitle').textContent`), 'Luft für 100');
+    await js(`document.getElementById('modal').style.display='none'; MEDIA.delete('gross.mp4'); dirty=false`);
+  });
+
+  await test('Editor: Vorschau eines einzelnen Feldes mit dem noch nicht übernommenen Text', async () => {
+    await fresh();
+    await js(`document.querySelectorAll('dialog').forEach(d=>d.close()); data=emptyQuiz(2,2); data.cats=['Erde','Luft']; render(); openCell(1,1); eds[0].set('<p>Neue Frage</p>'); eds[1].set('<p>Neue Antwort</p>')`);
+    const pv = () => js(`(()=>{const d=document.querySelector('#pv iframe').contentDocument, m=d.getElementById('question-modal');
+      return [getComputedStyle(m).display, d.getElementById('question-title').textContent, m.querySelector('.question').textContent, !!d.getElementById('dbl-msg')]})()`);
+    for (const round of [1, 2]) {
+      await js(`document.getElementById('pvCell').click()`); await sleep(2500);
+      const [display, title, text, banner] = await pv();
+      assert.deepStrictEqual([display, title.replace(/\s+/g, ' '), banner], ['flex', 'Luft für 200', false], 'Durchlauf ' + round);
+      assert.match(text, /Neue (Frage|Antwort)/);
+      await js(`document.getElementById('pvClose').click()`);
+    }
+    assert.deepStrictEqual(await js(`[document.getElementById('modal').style.display, data.rows[1].cells[1].q]`), ['flex', '']);
+    await js(`document.getElementById('modal').style.display='none'; dirty=false`);
+  });
+
   /* Layout je Design messen statt Bilder zu vergleichen */
   const MESSEN = `(()=>{
     const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number), lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
