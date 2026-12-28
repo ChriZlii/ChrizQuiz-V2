@@ -28,6 +28,16 @@ function questionView(s){
   +'<div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div>'
   +'<p>'+button('reveal','Lösung aufdecken (Leertaste)',null,s.shown?' disabled':'')+' '+button('close','Frage schließen (Esc)')+'</p>';
 }
+function finView(s){
+ var f=s.fin;if(!f)return'';
+ var body=f.names.map(function(n,i){
+  if(!f.phase)return'<p class="guess">'+esc(n)+' (höchstens '+f.max[i]+')<br>'+(f.max[i]?'<input data-f="bet" data-i="'+i+'" value="'+esc(f.bet[i])+'" inputmode="numeric">':'setzt 0')+'</p>';
+  var e=f.max[i]?+f.bet[i]:0;
+  return'<p>'+esc(n)+': Einsatz '+e+(f.phase===2?' '+button('fyes','✓ richtig',i,f.res[i]>0?' class="on"':'')+' '+button('fno','✗ falsch',i,f.res[i]<0?' class="on"':''):'')+'</p>';
+ }).join('');
+ return'<div class="tie"><b>🏁 Finale</b><p>'+esc(f.q)+'<br>Lösung (nur für dich): <b>'+esc(f.a)+'</b></p>'+body+(f.warn?'<p class="warn">'+esc(f.warn)+'</p>':'')
+  +(f.phase<2?button('fnext',f.phase?'Lösung zeigen':'Frage zeigen')+' ':'')+button('fclose',f.phase<2?'Abbrechen':'Zurück zum Spiel')+'</div>';
+}
 function tieView(s){
  var t=s.tie;
  if(!t)return s.ties.map(function(g,k){return'<div class="tie">⚖ Gleichstand ('+g.points+'): <b>'+esc(join(g.names))+'</b> '+button('tie','Stichfrage starten',k)+'</div>'}).join('');
@@ -41,7 +51,7 @@ function toolsView(s){
  var dbl='<p id="dbl"><b>✖2 Doppelte Punkte:</b> '+[['auto','Automatik (letzte '+d.n+')'],['on','Immer an'],['off','Aus']].map(function(m){return button('dbl'+m[0],m[1],null,d.mode===m[0]?' class="on"':'')}).join(' ')+' '+d.text+'</p>';
  var steal='';
  if(x.steal)steal=' <b>'+(!s.teams.some(function(t,i){return i!==x.thief&&parseInt(t.points,10)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':x.thief>=0?'Bei wem wird geklaut?':'Wer darf bis zu '+x.amount+' Punkte klauen?')+'</b> '+button('nosteal','Niemand klaut');
- return dbl+'<p>'+button('undo','↶ Punkte zurück')+' '+button('win','🏆 Siegerehrung')+' '+button('recap','📋 Rückblick')+' '+button('xshow','🎁 Überraschungen zeigen')+' '+button('xon','🎁 Überraschungen: '+(x.on?'an':'aus'))+steal+'</p>';
+ return dbl+'<p>'+button('undo','↶ Punkte zurück')+' '+button('win','🏆 Siegerehrung')+' '+button('recap','📋 Rückblick')+' '+(s.hatFin&&!s.fin?button('fin','🏁 Finale')+' ':'')+button('xshow','🎁 Überraschungen zeigen')+' '+button('xon','🎁 Überraschungen: '+(x.on?'an':'aus'))+steal+'</p>';
 }
 function boardView(){
  var b=game.board(),n=0;
@@ -56,7 +66,7 @@ function draw(){
  var s=game.state(),key=JSON.stringify(s);
  if(key!==sig){
   sig=key;
-  var root=w.document.getElementById('root'),html='<div class="teams">'+teamsView(s)+'</div><div id="now">'+questionView(s)+'</div>'+tieView(s)+toolsView(s)+boardView();
+  var root=w.document.getElementById('root'),html='<div class="teams">'+teamsView(s)+'</div><div id="now">'+questionView(s)+'</div>'+finView(s)+tieView(s)+toolsView(s)+boardView();
   if(root.x!==html){root.innerHTML=html;root.x=html}
  }
  clock();
@@ -78,7 +88,7 @@ open.addEventListener('click',function(e){
  var d=w.document;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><title>Quizmaster</title><style>'+GAME.qmCss+'</style><div id="root"></div>');d.close();
  d.documentElement.dataset.theme=document.documentElement.dataset.theme;
  d.addEventListener('click',function(ev){var x=ev.target.closest('[data-a]');if(x)act(x.getAttribute('data-a'),+x.getAttribute('data-i'))});
- d.addEventListener('input',function(ev){var x=ev.target,k=x.getAttribute('data-f'),i=+x.getAttribute('data-i');if(k==='guess')game.guess(i,x.value);else if(k)game.edit(i,k,x.textContent)});
+ d.addEventListener('input',function(ev){var x=ev.target,k=x.getAttribute('data-f'),i=+x.getAttribute('data-i');if(k==='guess')game.guess(i,x.value);else if(k==='bet')game.bet(i,x.value);else if(k)game.edit(i,k,x.textContent)});
  d.addEventListener('focusin',function(ev){if(ev.target.getAttribute('data-f')==='points')game.snap()});
  d.addEventListener('focusout',redraw);
  d.addEventListener('keydown',function(ev){if(ev.target.getAttribute('data-f')){if(ev.key==='Enter'){ev.preventDefault();ev.target.blur()}return}if(ev.key==='t'||ev.key==='T')act('tstart');else if(ev.key===' '){ev.preventDefault();act('reveal')}else if(ev.key==='Escape')act('close');else if((ev.key==='w'||ev.key==='W')&&!ev.repeat)act(ev.shiftKey?'unschaerfer':'schaerfer')});

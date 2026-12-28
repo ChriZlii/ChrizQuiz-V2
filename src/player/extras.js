@@ -292,7 +292,7 @@ setInterval(function(){
 },250);
 function xdo(a,i){
  var t=teams()[i];
- if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='recap')recap();else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
+ if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='recap')recap();else if(a==='fin')finStart();else if(a==='fclose')finClose();else if(a==='fnext'){if(fin)finNext()}else if(a==='fyes'||a==='fno')finScore(i,a==='fyes'?1:-1);else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
  else if(a==='xshow'){var v=document.getElementById('x-intro');if(v)v.remove();else intro(false)}
  else if(a.indexOf('dbl')===0)setDbl(a.slice(3));
  else if(a==='nosteal'){stealOn=false;thief=null}
@@ -309,6 +309,44 @@ function ties(){var g={},o=[];if(inMenu()||!played())return o;teams().forEach(fu
 function join(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1]}
 function parseN(s){s=String(s).replace(/[^0-9,.\-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');return s===''?NaN:Number(s)}
 function tieClose(){var o=document.getElementById('x-tie');if(o)o.remove();tie=null}
+// Finalrunde (Jeopardy): 0 Einsätze, 1 Frage, 2 Lösung und Wertung. Einsätze sieht nur das Quizmaster-Fenster.
+// shortcut: wird wie die Stichfrage nicht gespeichert, Neuladen bricht sie ab
+var fin=null;
+function finClose(){var o=document.getElementById('x-fin');if(o)o.remove();fin=null}
+function finStart(){
+ if(!window.FIN||inMenu())return;tieClose();if(modal.is_open)modal.hide();
+ var t=teams();
+ fin={phase:0,who:t,max:t.map(function(x){return Math.max(0,num(x))}),bet:t.map(function(){return''}),res:t.map(function(){return 0}),warn:''};
+ finShow();
+}
+function finBet(i){return fin.max[i]?Number(fin.bet[i])||0:0}
+function finNext(){
+ if(fin.phase===0){
+  var falsch=fin.who.filter(function(t,i){var v=String(fin.bet[i]).trim();return fin.max[i]&&!(/^\d+$/.test(v)&&+v<=fin.max[i])});
+  if(falsch.length){fin.warn='Einsatz von 0 bis zum eigenen Punktestand fehlt bei: '+join(falsch.map(nam));return}
+ }
+ if(fin.phase===1)fin.base=fin.who.map(num);
+ fin.warn='';fin.phase=Math.min(2,fin.phase+1);finShow();
+}
+// v: 1 richtig, -1 falsch; ein zweiter Klick auf das andere korrigiert
+function finScore(i,v){
+ if(!fin||fin.phase!==2||!fin.who[i]||fin.res[i]===v)return;
+ var vor=teamPoints();fin.res[i]=v;setP(fin.who[i],fin.base[i]+v*finBet(i));note('finale',i,v*finBet(i),vor);
+ if(v>0)good();else bad();finShow();
+}
+function finShow(){
+ var o=document.getElementById('x-fin');
+ if(!o){o=document.createElement('div');o.id='x-fin';o.style.cssText='position:fixed;inset:0;z-index:2900;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding:8vh 6vw';o.addEventListener('click',function(e){e.stopPropagation()});document.body.appendChild(o)}
+ o.textContent='';
+ function add(text,css){var d=document.createElement('div');d.style.cssText=css;d.textContent=text;o.appendChild(d)}
+ add('🏁 Finale','font-size:5vh;color:var(--accent);font-weight:bold');
+ if(window.FIN.k)add(window.FIN.k,'font-size:4vh;margin-top:2vh');
+ if(!fin.phase){add('Setzt eure Einsätze.','font-size:6vh;margin-top:8vh');add(fin.who.map(nam).join('   ·   '),'font-size:3vh;margin-top:5vh;opacity:.8');return}
+ add(window.FIN.q,'font-size:6vh;margin-top:6vh;white-space:pre-wrap');
+ if(fin.phase<2)return;
+ add('Lösung: '+window.FIN.a,'font-size:6vh;margin-top:5vh;color:var(--good);font-weight:bold');
+ fin.who.forEach(function(t,i){if(fin.res[i])add((fin.res[i]>0?'✓ ':'✗ ')+nam(t)+'  '+(fin.res[i]>0?'+':'−')+finBet(i),'font-size:3.5vh;margin-top:1vh')});
+}
 function tieShow(){
  var o=document.getElementById('x-tie');
  if(!o){o=document.createElement('div');o.id='x-tie';o.style.cssText='position:fixed;inset:0;z-index:2900;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding:8vh 6vw';o.addEventListener('click',function(e){e.stopPropagation()});document.body.appendChild(o)}
@@ -351,6 +389,7 @@ function state(){
   x:{on:xOn,steal:stealOn,thief:list.indexOf(thief),amount:XS},
   dbl:{mode:dblMode,n:goldLimit(),text:menu?'':dblText()},
   ties:ties().map(function(g){return{points:num(g[0]),names:g.map(nam)}}),
+  hatFin:!!window.FIN,fin:fin&&{phase:fin.phase,warn:fin.warn,q:window.FIN.q,a:window.FIN.a,names:fin.who.map(nam),max:fin.max,bet:fin.bet,res:fin.res},
   tie:tie&&{q:TQ[tie.q].q,a:String(TQ[tie.q].a),names:tie.who.map(nam),guesses:tie.g,warn:tie.warn,winners:tie.res&&tie.res.filter(function(r){return r.win}).map(function(r){return r.n})}};
 }
 // im Quizmaster-Fenster ersetzen Knöpfe die Player, sonst läuft der Ton dort ein zweites Mal
@@ -385,6 +424,7 @@ function action(a,i){
 window.SHOW={state:state,question:question,board:board,action:action,snap:snap,
  timer:function(){return{label:tlabel(),warn:left<=5000}},
  guess:function(i,v){if(tie)tie.g[i]=v},
+ bet:function(i,v){if(fin)fin.bet[i]=v},
  edit:function(i,field,text){var y=teams()[i].querySelector('.'+field);y.textContent=text;y.dispatchEvent(new Event('input',{bubbles:true}))}};
 })();
 

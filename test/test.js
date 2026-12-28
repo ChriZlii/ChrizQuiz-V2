@@ -470,6 +470,21 @@ function parallel(n) {
     await qm('[data-a=win]'); await js(`document.querySelectorAll('#x-win button')[1].click()`); assert.match(await text(), /Antwort 20/);
   });
 
+  await test('Finale: im Editor angelegt, geheime Einsätze, Frage, Lösung, richtig und falsch', async () => {
+    await js(`data=emptyQuiz(2,2); changed(); render(); document.getElementById('finbtn').click(); const e=document.querySelector('#fq form').elements; e.k.value='Sterne'; e.q.value='Nächster Stern?'; e.a.value='Sonne'; document.querySelector('#fq form').requestSubmit()`);
+    assert.deepStrictEqual(await js(`checkQuiz(JSON.parse(JSON.stringify(data))).fin`), { k: 'Sterne', q: 'Nächster Stern?', a: 'Sonne' });
+    await party("data.fin={k:'Sterne',q:'Nächster Stern?',a:'Sonne'};"); await setPoints([500, 300, 0]); await sleep(300);
+    const tafel = () => js(`document.getElementById('x-fin')?.innerText || ''`);
+    const setze = (i, v) => js(`{const d=${QM}, e=d.querySelector('[data-f=bet][data-i="${i}"]'); e.value='${v}'; e.dispatchEvent(new d.defaultView.Event('input',{bubbles:true}))}`);
+    await qm('[data-a=fin]'); assert.match(await tafel(), /Sterne[\s\S]*Einsätze/);
+    await setze(0, 200); await setze(1, 400); await qm('[data-a=fnext]'); assert.doesNotMatch(await tafel(), /Stern\?/);
+    await setze(1, 300); await qm('[data-a=fnext]'); assert.match(await tafel(), /Nächster Stern\?/); assert.doesNotMatch(await tafel(), /Sonne|200/);
+    await qm('[data-a=fnext]'); assert.match(await tafel(), /Lösung: Sonne/);
+    await qm('[data-a=fyes][data-i="0"]'); await qm('[data-a=fyes][data-i="1"]'); await qm('[data-a=fno][data-i="1"]'); await qm('[data-a=fno][data-i="2"]');
+    assert.deepStrictEqual(await points(), ['700', '0', '0']);
+    await qm('[data-a=fclose]'); assert.strictEqual(await tafel(), '');
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);

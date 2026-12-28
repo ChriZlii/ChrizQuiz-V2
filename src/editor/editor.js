@@ -234,6 +234,14 @@ $('tiebtn').onclick=()=>{
  f.onsubmit=e=>{e.preventDefault();const q=E.q.value.trim(),a=E.a.value.trim();if(q&&!/\d/.test(a))return alert('Bitte eine Zahl als Lösung eintragen.');act(()=>{if(q)data.tie={q,a};else delete data.tie});d.close()};
  d.showModal();
 };
+$('finbtn').onclick=()=>{
+ const d=document.createElement('dialog');d.id='fq';d.style.cssText='border:0;border-radius:10px;padding:22px;width:min(460px,90vw);font:15px/1.5 Verdana,sans-serif;box-shadow:0 10px 40px #0008';
+ d.innerHTML='<form><h3 style="margin:0 0 8px">Finalfrage</h3><p style="margin:0 0 10px">Jedes Team setzt vorher Punkte. Nur Text. Frage leer lassen: kein Finale.</p><label>Kategorie (vor dem Einsetzen zu sehen)<br><input name="k" style="width:100%;box-sizing:border-box;font:inherit"></label><p><label>Frage<br><textarea name="q" rows="3" style="width:100%;box-sizing:border-box;font:inherit"></textarea></label></p><p><label>Lösung<br><input name="a" style="width:100%;box-sizing:border-box;font:inherit"></label></p><p style="text-align:right;margin:0"><button type="button" name="x">Abbrechen</button> <button>Übernehmen</button></p></form>';
+ document.body.append(d);const f=d.querySelector('form'),E=f.elements,v=data.fin||{};E.k.value=v.k||'';E.q.value=v.q||'';E.a.value=v.a||'';
+ E.x.onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();
+ f.onsubmit=e=>{e.preventDefault();const k=E.k.value.trim(),q=E.q.value.trim(),a=E.a.value.trim();if(q&&!a)return alert('Bitte auch die Lösung eintragen.');act(()=>{if(q)data.fin={k,q,a};else delete data.fin});d.close()};
+ d.showModal();
+};
 function showHelp(){
  if(document.getElementById('help'))return;
  const d=document.createElement('dialog');d.id='help';d.style.cssText='border:0;border-radius:10px;padding:0;width:min(760px,94vw);max-height:90vh;font:15px/1.55 Verdana,sans-serif;color:#111;box-shadow:0 10px 40px #0008';
@@ -316,6 +324,7 @@ function showHelp(){
   ['🎲 Zufall','Wählt ein offenes Feld aus. Mit <b>Gewählte Frage öffnen</b> geht es los.'],
   ['klaut / beklauen','Beim Klauen zuerst die Person anklicken, die klaut. Dann die, der etwas weggenommen wird. Sonst „Niemand klaut“.'],
   ['↶ Punkte zurück','Nimmt Punktänderungen Schritt für Schritt zurück.'],
+  ['🏁 Finale','Mit dem Knopf <b>🏁 Finale</b> im Editor anlegen. Im Spiel startet es nur im Quizmaster-Fenster: Einsätze geheim eintippen (0 bis eigener Punktestand), <b>Frage zeigen</b>, <b>Lösung zeigen</b>, je Team richtig oder falsch.'],
   ['📋 Rückblick','Alle gespielten Fragen mit Lösung und wer Punkte bekommen oder verloren hat. Auch aus der Siegerehrung erreichbar.'],
   ['✖2 Doppelte Punkte','Automatik, immer an oder aus.'],
   ['🎁 Überraschungen','Übersicht für alle einblenden (benutzte sind grau) oder Überraschungen ganz abschalten.'],
