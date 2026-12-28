@@ -143,19 +143,19 @@ function tick(){
 }
 setInterval(tick,100);
 document.addEventListener('keydown',function(e){if((e.key==='t'||e.key==='T')&&modal.is_open&&!e.target.isContentEditable)startStop()});
-var hist=[],ver=0,xOn=true,stealOn=false,thief=null;
+var ver=0,xOn=true,stealOn=false,thief=null;
 function bump(){ver++}
 var num=function(t){return parseInt(t.querySelector('.points').textContent,10)||0};
 var nam=function(t){return t.querySelector('.name').textContent.trim()};
 function setP(t,v){showDelta(t,v-num(t));var p=t.querySelector('.points');p.textContent=v;p.dispatchEvent(new Event('input',{bubbles:true}))}
-function snap(){hist.push(teams().map(function(t){return[t,num(t)]}));if(hist.length>60)hist.shift()}
-function undo(){while(hist.length){var h=hist.pop();if(h.some(function(x){return num(x[0])!==x[1]})){h.forEach(function(x){setP(x[0],x[1])});break}}bump()}
+// Handkorrektur im Quizmaster-Fenster: Stand davor merken
+function snap(){note('hand')}
+function undo(){while(protokoll.length){var v=protokoll.pop().vor,t=teams();if(t.some(function(y,i){return i<v.length&&num(y)!==v[i]})){t.forEach(function(y,i){if(i<v.length)setP(y,v[i])});break}}bump()}
 function later(f,ms){setTimeout(f,ms)}
 function good(){tone(660,.15,.3);later(function(){tone(990,.3,.3)},120)}
 function bad(){tone(180,.45,.35,'sawtooth')}
 document.addEventListener('click',function(e){
  var x=e.target.closest&&e.target.closest('#teams .plus,#teams .minus');if(!x)return;
- snap();
  if(x.classList.contains('plus'))good();else bad();
  later(bump,0);
 },true);
@@ -192,11 +192,12 @@ function intro(start){
 setInterval(function(){
  if(inMenu()){if(introDone||document.getElementById('x-intro')){introDone=false;stealOn=false;thief=null;var i=document.getElementById('x-intro');if(i)i.remove()}return}
  if(introDone)return;introDone=true;
- cells().forEach(function(c){['data-x','data-xused','data-xon'].forEach(function(a){c.removeAttribute(a)})});
+ cells().forEach(function(c){['data-x','data-xused'].forEach(function(a){c.removeAttribute(a)})});
  var all=filled();
  var open=openCells().filter(function(c){return !c.hasAttribute('data-all')&&!c.hasAttribute('data-ann')});
  var fresh=all.every(function(c){return !c.classList.contains('inert')});
- var old=null;if(!fresh){try{old=JSON.parse(localStorage.getItem(XK))}catch(e){}}
+ // "Neu starten" löscht XK (game.js); sonst bleibt die Verteilung, auch wenn noch kein Feld gespielt ist
+ var old=null;try{old=JSON.parse(localStorage.getItem(XK))}catch(e){}
  if(old){Object.keys(old).forEach(function(id){var c=document.getElementById(id);if(c){c.setAttribute('data-x',old[id][0]);if(old[id][1])c.setAttribute('data-xused','1')}})}
  else{
   var fix=all.filter(function(c){return c.hasAttribute('data-fix')});
@@ -209,7 +210,7 @@ setInterval(function(){
 document.addEventListener('click',function(e){
  var c=e.target.closest&&e.target.closest('.grid-row-questions .grid-cell');
  if(!c||!xOn||c.classList.contains('inert')||!c.getAttribute('data-x')||c.hasAttribute('data-xused'))return;
- var k=c.getAttribute('data-x');c.setAttribute('data-xused','1');c.setAttribute('data-xon',k);c.xwait=true;keep();
+ var k=c.getAttribute('data-x');c.setAttribute('data-xused','1');c.xwait=true;keep();
  later(function(){
   var title=X[k][0],text=X[k][1];
   if(k==='dbl'&&c.hasAttribute('data-double')){title='🎉 Dreifache Punkte!';text='Diese Frage zählt schon doppelt. Jetzt gibt es das Dreifache.'}
@@ -217,7 +218,7 @@ document.addEventListener('click',function(e){
   if(k==='robin'&&teams().length){
    var p=teams().map(num),max=Math.max.apply(null,p),min=Math.min.apply(null,p);
    if(max===min)text='Noch liegen alle gleich. Diesmal passiert nichts.';
-   else{var pick=function(v){var l=teams().filter(function(t){return num(t)===v});return l[Math.floor(Math.random()*l.length)]},rich=pick(max),poor=pick(min);snap();setP(rich,max-XR);setP(poor,min+XR);text=nam(rich)+' gibt '+nam(poor)+' '+XR+' Punkte.'}
+   else{var pick=function(v){var l=teams().filter(function(t){return num(t)===v});return l[Math.floor(Math.random()*l.length)]},rich=pick(max),poor=pick(min);var vor=teamPoints();setP(rich,max-XR);setP(poor,min+XR);note('robin',teams().indexOf(poor),XR,vor);text=nam(rich)+' gibt '+nam(poor)+' '+XR+' Punkte.'}
   }
   c.xwait=false;xGate(title,text);good();bump();
  },50);
@@ -260,7 +261,7 @@ function xdo(a,i){
  else if(a==='xshow'){var v=document.getElementById('x-intro');if(v)v.remove();else intro(false)}
  else if(a.indexOf('dbl')===0)setDbl(a.slice(3));
  else if(a==='nosteal'){stealOn=false;thief=null}
- else if(a==='steal'){if(!thief)thief=t;else if(thief===t)thief=null;else if(num(t)>0){var n=Math.min(XS,num(t));snap();setP(thief,num(thief)+n);setP(t,num(t)-n);say('🔁 Geklaut!',nam(thief)+' klaut '+n+' Punkte von '+nam(t),4000);stealOn=false;thief=null}}
+ else if(a==='steal'){if(!thief)thief=t;else if(thief===t)thief=null;else if(num(t)>0){var n=Math.min(XS,num(t));var vor=teamPoints();setP(thief,num(thief)+n);setP(t,num(t)-n);note('klau',teams().indexOf(thief),n,vor);say('🔁 Geklaut!',nam(thief)+' klaut '+n+' Punkte von '+nam(t),4000);stealOn=false;thief=null}}
  else if(a==='tie')tieStart(i);else if(a==='tsolve'){if(tie)tieSolve()}else if(a==='tnext'){if(tie){tie.q=tqi++%TQ.length;tieShow()}}else if(a==='tclose')tieClose();
  else return false;
  bump();return true;

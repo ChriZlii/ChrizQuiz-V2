@@ -44,9 +44,21 @@ function pointsFor(minus){
     if(!question){ return 100; }
     var val = parseInt(question.querySelector(".cell-inner").innerText, 10);
     var doubled = question.hasAttribute("data-double");
+    var surprise = question.getAttribute("data-x") === "dbl" && question.hasAttribute("data-xused");
     if(doubled){ val *= 2; }
-    if(!minus && question.getAttribute("data-xon") === "dbl"){ val = doubled ? val / 2 * 3 : val * 2; }
+    if(!minus && surprise){ val = doubled ? val / 2 * 3 : val * 2; }
     return minus ? Math.round(val / 2) : val;
+}
+
+/* Punkteprotokoll: jede Änderung mit den Ständen davor. Trägt "Punkte zurück", wird mit dem Spielstand gespeichert. */
+var protokoll = [];
+function teamPoints(){
+    return [].filter.call(document.querySelectorAll("#teams .team"), function(t){ return t.style.display !== "none"; })
+        .map(function(t){ return parseInt(t.querySelector(".points").textContent, 10) || 0; });
+}
+function note(art, team, wert, vor){
+    var q = modal.is_open && document.querySelector(".active-question");
+    protokoll.push({art: art, feld: q ? q.id : null, team: team, wert: wert, vor: vor || teamPoints()});
 }
 
 /* Klicks und Tasten auch für später erzeugte Elemente */
@@ -85,6 +97,8 @@ var modal = {}
             return {
                 "teams": teams,
                 "inerts": inerts,
+                "doubles": [].map.call(document.querySelectorAll(".grid-row-questions [data-double]"), function(c){ return c.id; }),
+                "log": protokoll,
             }
         }
 
@@ -316,6 +330,7 @@ function resize(){
                 var question = modal.is_open && document.querySelector(".active-question");
                 var minus = this.classList.contains("minus");
                 var val = minus ? -pointsFor(true) : pointsFor(false);
+                note(minus ? "minus" : "plus", [].indexOf.call($team.parentElement.children, $team), val);
                 $points.innerText = points + val;
                 showDelta($team, val);
                 if(question){
@@ -384,6 +399,12 @@ initial_state = {"page": "menu"}
                     }
                 }
 
+                protokoll = old_state.log || [];
+                (old_state.doubles || []).forEach(function(id){
+                    var c = document.getElementById(id);
+                    if(c){ c.setAttribute("data-double", ""); }
+                });
+
                 var inerts = old_state.inerts;
                 for(var id in inerts){
                     try {
@@ -400,6 +421,8 @@ initial_state = {"page": "menu"}
                 t.querySelectorAll(".name")[0].textContent = "Spieler " + (i+1)
                 t.querySelectorAll(".points")[0].textContent = "0"
             }
+            protokoll = [];
+            try { localStorage.removeItem("x-" + QKEY); } catch (e) {} // neue Überraschungen verteilen
             document.querySelectorAll(".inert").forEach(function(c){ c.classList.remove("inert"); });
             document.querySelectorAll("[data-double]").forEach(function(c){ c.removeAttribute("data-double"); });
             document.querySelectorAll('[aria-label="Beantwortet"]').forEach(function(c){ c.setAttribute("aria-label", c.querySelector(".cell-inner").textContent); });

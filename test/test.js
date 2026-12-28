@@ -357,6 +357,21 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.deepStrictEqual([(await state()).open, await js(`!!document.getElementById('x-intro')`)], [true, false]);
   });
 
+  await test('Neuladen vor der Punktvergabe: Überraschung und doppelte Punkte bleiben', async () => {
+    await party('data.dbl=15; data.x.rest=true; data.rows[0].cells.forEach((c,j)=>{if(j!==3)delete c.x});');
+    const werte = () => js('SHOW.state().values');
+    const belegung = () => js(`[...document.querySelectorAll('.grid-row-questions .grid-cell')].map(c=>c.getAttribute('data-x')||'')`);
+    const vorher = await belegung();
+    const neuLaden = async () => { await load(path.join(work, 'spiel/party.html')); await js(`document.getElementById('submit').click()`); await sleep(900); await js(`document.getElementById('x-intro')?.click()`); };
+    await openCell('cell-0-3'); assert.deepStrictEqual(await werte(), [300, 100]);
+    await neuLaden(); assert.deepStrictEqual(await belegung(), vorher);
+    assert.strictEqual(await js(`document.getElementById('cell-0-3').hasAttribute('data-xused')`), true);
+    await openCell('cell-0-3'); assert.deepStrictEqual(await werte(), [300, 100]);
+    await key(' ', 32, 'Space'); await key('Escape', 27);
+    await openCell('cell-2-0'); await key(' ', 32, 'Space'); await sleep(400); assert.deepStrictEqual(await werte(), [600, 300]);
+    await neuLaden(); await openCell('cell-2-0'); assert.deepStrictEqual(await werte(), [600, 300]);
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);
@@ -379,6 +394,21 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   };
   const resume = async () => { await load(auditFile); await js(`document.getElementById('submit').click()`); await sleep(900); };
   const toMenu = async () => { await js(`document.querySelector('.menu-picker').click()`); await sleep(700); };
+
+  const zurueck = async () => { await js(`SHOW.action('undo')`); await sleep(400); };
+  await test('Punkte zurück: auch nach Pfeiltasten und Neuladen, nicht über "Neu starten" hinweg', async () => {
+    await freshGame(); await openCell('cell-1-0');
+    await key('1', 49, 'Digit1'); await key('ArrowUp', 38);
+    const stand = async () => (await state()).teams;
+    assert.deepStrictEqual(await stand(), ['200', '0', '0']);
+    await zurueck(); assert.deepStrictEqual(await stand(), ['0', '0', '0']);
+    await key('ArrowUp', 38); await resume(); await zurueck();
+    assert.deepStrictEqual(await stand(), ['0', '0', '0']);
+    await openCell('cell-1-1'); await js(`document.querySelectorAll('#teams .plus')[0].click()`); await sleep(300); await key('Escape', 27);
+    await toMenu(); await js(`window.confirm=()=>true; document.getElementById('re-init').click()`); await sleep(900);
+    await js(`document.querySelectorAll('#teams .points')[0].textContent='50'`); await zurueck();
+    assert.deepStrictEqual(await stand(), ['50', '0', '0']);
+  });
 
   await test('Teamnamen im Startmenü: ins Spiel, nach Neuladen vorbelegt, Zifferntasten tippen nur', async () => {
     const menu = () => js(`[...document.querySelectorAll('#team-names input')].filter(i=>i.offsetParent).map(i=>i.value)`);
