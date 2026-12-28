@@ -22,6 +22,7 @@ function questionView(s){
  return'<h2>'+esc(q.title)+'</h2>'
   +(s.gate?'<p>'+button('gate','▶ Einblendung wegklicken und starten',null,' class="on"')+'</p>':'')
   +(s.timer?'<p><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu')+'</p>':'')
+  +(s.bild==null?'':'<p><b>Bild: Stufe '+s.bild+' von '+STUFEN+'</b> '+button('schaerfer','Schärfer (W)',null,s.bild>=STUFEN?' disabled':'')+' '+button('unschaerfer','Unschärfer (Umschalt+W)',null,s.bild?'':' disabled')+'</p>')
   +s.media.map(function(m,i){return'<p>'+button('media',(m.playing?'⏸ ':'▶ ')+(m.video?'Video':'Ton')+(m.solution?' (Lösung)':' (Frage)'),i)+' '+button('rewind','↺ Von vorn',i)+'</p>'}).join('')
   +'<div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div>'
   +'<p>'+button('reveal','Lösung aufdecken (Leertaste)',null,s.shown?' disabled':'')+' '+button('close','Frage schließen (Esc)')+'</p>';
@@ -79,7 +80,7 @@ open.addEventListener('click',function(e){
  d.addEventListener('input',function(ev){var x=ev.target,k=x.getAttribute('data-f'),i=+x.getAttribute('data-i');if(k==='guess')game.guess(i,x.value);else if(k)game.edit(i,k,x.textContent)});
  d.addEventListener('focusin',function(ev){if(ev.target.getAttribute('data-f')==='points')game.snap()});
  d.addEventListener('focusout',redraw);
- d.addEventListener('keydown',function(ev){if(ev.target.getAttribute('data-f')){if(ev.key==='Enter'){ev.preventDefault();ev.target.blur()}return}if(ev.key==='t'||ev.key==='T')act('tstart');else if(ev.key===' '){ev.preventDefault();act('reveal')}else if(ev.key==='Escape')act('close')});
+ d.addEventListener('keydown',function(ev){if(ev.target.getAttribute('data-f')){if(ev.key==='Enter'){ev.preventDefault();ev.target.blur()}return}if(ev.key==='t'||ev.key==='T')act('tstart');else if(ev.key===' '){ev.preventDefault();act('reveal')}else if(ev.key==='Escape')act('close');else if((ev.key==='w'||ev.key==='W')&&!ev.repeat)act(ev.shiftKey?'unschaerfer':'schaerfer')});
  sig='';clearInterval(timer);timer=setInterval(draw,100);draw();if(window.bxWatch)bxWatch(d);
 });
 // solange das Fenster offen ist, braucht das übertragene Spiel keine Bedienknöpfe

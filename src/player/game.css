@@ -54,6 +54,11 @@ body.qm-on #teams .pointer, body.qm-on #qm-open { display: none; }
 .modal-inner p { margin: .35em 0; }
 #question-modal .question { display: none; margin-top: .4em; padding-top: .4em; border-top: 4px solid var(--accent); color: var(--good); font-weight: 700; }
 #question-modal img, #question-modal video { max-height: 40vh !important; max-width: 90% !important; border-radius: 12px; }
+/* Bild aufdecken: Stufe 4 (ganz unscharf) bis 1 */
+#question-modal img[data-unscharf="4"] { filter: blur(6vmin); }
+#question-modal img[data-unscharf="3"] { filter: blur(3.5vmin); }
+#question-modal img[data-unscharf="2"] { filter: blur(2vmin); }
+#question-modal img[data-unscharf="1"] { filter: blur(.8vmin); }
 #question-modal iframe { max-width: 100%; }
 #question-modal .zoom { width: 60vw; height: 45vh; margin: auto; overflow: hidden; border-radius: 12px; }
 #question-modal .zoom img { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: cover; border-radius: 0; }

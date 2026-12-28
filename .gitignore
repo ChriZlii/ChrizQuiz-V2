@@ -1,2 +1,2 @@
-original/
-dist/
+dist/*
+!dist/editor.html

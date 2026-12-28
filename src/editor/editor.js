@@ -28,7 +28,7 @@ function render(){
    const has=cell.q||cell.a, inner=el('div','inner',toView(cell.q||cell.a));
    if(!has){inner.textContent=row.points;inner.classList.add('empty');inner.dataset.row=r}
    inner.querySelectorAll('img').forEach(i=>i.draggable=false);
-   d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Einblendung vor der Frage';d.append(t)}if(cell.x){const t=el('div','','★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
+   d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Einblendung vor der Frage';d.append(t)}if(cell.art==='bild'){const t=el('div','','Bild aufdecken');t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Art der Frage';d.append(t)}if(cell.x){const t=el('div','',cell.x==='none'?'ohne Überraschung':'★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
    d.onclick=()=>openCell(r,c);
    d.ondragstart=e=>e.dataTransfer.setData('text/cell',r+','+c);
    d.ondragover=e=>e.preventDefault();
@@ -48,23 +48,26 @@ $('title').onchange=e=>act(()=>data.title=e.target.value,true);
 
 /* cell editor */
 let cur=null,eds=[],start='';
-function makeField(label,hint){
+function makeField(label,hint,timer){
  const col=el('div','col','<b>'+label+'</b>'),tb=el('div','tb'),ed=el('div','ed'),src=el('textarea','src');ed.contentEditable=true;
  let range=null;const keep=()=>{const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))range=s.getRangeAt(0).cloneRange()};
  ed.onkeyup=ed.onmouseup=ed.onblur=keep;
  const restore=()=>{ed.focus();if(range){const s=getSelection();s.removeAllRanges();s.addRange(range)}};
  const cmd=c=>{restore();document.execCommand(c)};
  const insert=h=>{restore();document.execCommand('insertHTML',false,h);keep()};
+ const sep=()=>tb.append(el('span','sep'));
  const b=(t,title,fn)=>{const x=btn(t,title,fn);x.onmousedown=e=>e.preventDefault();tb.append(x)};
  b('x²','Hochgestellt',()=>cmd('superscript'));b('x₂','Tiefgestellt',()=>cmd('subscript'));
  b('<b>F</b>','Fett',()=>cmd('bold'));b('<i>K</i>','Kursiv',()=>cmd('italic'));b('<u>U</u>','Unterstrichen',()=>cmd('underline'));b('⌫','Formatierung entfernen',()=>cmd('removeFormat'));
+ sep();
  b('🖼 Link','Bild aus dem Internet',()=>{const u=prompt('Adresse des Bildes (https://…)');if(u)insert(`<img src="${attr(u)}" referrerpolicy="no-referrer">`)});
  b('⬆ Bild','Bild vom Computer',()=>pick('image/*',f=>shrink(f,u=>insert(`<img src="${u}">`))));
  b('🎵 Musik','Musik oder Ton vom Computer',()=>pick('audio/*',f=>{if(f.size>25e6&&!confirm('Die Datei ist groß. Trotzdem einfügen?'))return;const rd=new FileReader();rd.onload=()=>insert(`<p><audio controls src="${rd.result}" data-speed="1"></audio></p>`);rd.readAsDataURL(f)}));
  b('🎬 Video','Video vom Computer',()=>pick('video/*',f=>{if(f.size>25e6&&!confirm('Die Datei ist groß. Trotzdem einfügen?'))return;const rd=new FileReader();rd.onload=()=>{const t=f.type.startsWith('audio')?'audio':'video';insert(`<${t} controls src="${rd.result}"></${t}><br>`)};rd.readAsDataURL(f)}));
+ sep();
  b('🔗','Link, z. B. zu YouTube',()=>{const u=prompt('Adresse (https://…)');if(u&&/^https?:/i.test(u))insert(`<a href="${attr(u)}" target="_blank" style="color:inherit">▶ Video ansehen</a>`)});
  b('Σ','Zeichen einfügen',()=>{const z=prompt('Zeichen kopieren oder ändern:','√ π ∑ ± × ÷ ≤ ≥ ≈ ° ²');if(z)insert(attr(z))});
- b('⏱ Timer','Zeit für den Timer einfügen',()=>{if(/\d+\s*(Sek|Min)/i.test(ed.textContent))return alert('Die Frage hat schon eine Zeit. Ändere einfach die Zahl im Text.');const n=parseInt(prompt('Zeit in Sekunden','30'),10);if(n>0)ed.insertAdjacentHTML('beforeend',`<p>⏱ ${n} Sekunden</p>`)});
+ if(timer)b('⏱ Timer','Zeit für den Timer einfügen',()=>{if(/\d+\s*(Sek|Min)/i.test(ed.textContent))return alert('Die Frage hat schon eine Zeit. Ändere einfach die Zahl im Text.');const n=parseInt(prompt('Zeit in Sekunden','30'),10);if(n>0)ed.insertAdjacentHTML('beforeend',`<p>⏱ ${n} Sekunden</p>`)});
  b('🔍 Zoom','Bild stark vergrößert zeigen (nochmal klicken: aus)',()=>{const z=ed.querySelector('.zoom');if(z){z.replaceWith(...z.childNodes);const i=ed.querySelector('img');if(i){i.style.transform='';i.style.transformOrigin=''}return}const i=ed.querySelector('img');if(!i)return alert('Füge zuerst ein Bild ein.');const f=parseFloat(prompt('Wie stark vergrößern? (2 bis 10)','4'));if(!f)return;const w=el('div','zoom');i.replaceWith(w);i.style.transform=`scale(${f})`;w.append(i)});
  b('&lt;/&gt;','HTML bearbeiten',()=>{if(src.style.display==='block'){ed.innerHTML=src.value;src.style.display='none';ed.style.display=''}else{src.value=clean(ed);src.style.display='block';ed.style.display='none'}});
  col.append(tb,ed,src,el('small','',hint));$('cols').append(col);
@@ -72,12 +75,12 @@ function makeField(label,hint){
 const attr=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 function pick(accept,fn){const f=$('file');f.accept=accept;f.value='';f.onchange=()=>f.files[0]&&fn(f.files[0]);f.click()}
 function shrink(f,fn){const rd=new FileReader();rd.onload=()=>{if(/gif|svg/.test(f.type))return fn(rd.result);const i=new Image();i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);fn(c.toDataURL(f.type==='image/png'?'image/png':'image/jpeg',.85))};i.onerror=()=>alert('Dieses Bildformat kann der Browser nicht lesen.');i.src=rd.result};rd.readAsDataURL(f)}
-eds=[makeField('Frage','Was die Teams zuerst sehen.'),makeField('Richtige Antwort','Erscheint mit der Leertaste.')];
+eds=[makeField('Frage','Was die Teams zuerst sehen.',true),makeField('Richtige Antwort','Erscheint mit der Leertaste.')];
 eds.forEach(e=>{e.ed.ondragover=ev=>ev.preventDefault();e.ed.ondrop=ev=>{const f=ev.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){ev.preventDefault();shrink(f,u=>e.ed.insertAdjacentHTML('beforeend',`<img src="${u}">`))}}});
-function openCell(r,c){cur=[r,c];const x=data.rows[r].cells[c];eds[0].set(toView(x.q));eds[1].set(toView(x.a));$('fAll').checked=!!x.all;$('fAnn').checked=!!x.ann;$('fSur').value=x.x||'';$('fSur').onchange();start=eds[0].get()+eds[1].get()+!!x.all+!!x.ann+$('fSur').value;$('mtitle').textContent=(data.cats[c]||'Kategorie')+' für '+data.rows[r].points;$('modal').style.display='flex';eds[0].ed.focus()}
-function cellNow(){const n={q:toModel(eds[0].get()),a:toModel(eds[1].get())},s=$('fSur').value;if(s)n.x=s;else{if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}return n}
-function closeCell(save){if(save){const[r,c]=cur,n=cellNow();act(()=>data.rows[r].cells[c]=n)}else if(eds[0].get()+eds[1].get()+$('fAll').checked+$('fAnn').checked+$('fSur').value!==start&&!confirm('Änderungen verwerfen?'))return;$('modal').style.display='none'}
-$('fSur').onchange=()=>{$('fAll').disabled=$('fAnn').disabled=!!$('fSur').value};
+function openCell(r,c){cur=[r,c];const x=data.rows[r].cells[c];eds[0].set(toView(x.q));eds[1].set(toView(x.a));$('fAll').checked=!!x.all;$('fAnn').checked=!!x.ann;$('fSur').value=x.x||'';$('fSur').onchange();$('fArt').value=x.art||'';start=JSON.stringify(cellNow());$('mtitle').textContent=(data.cats[c]||'Kategorie')+' für '+data.rows[r].points;$('modal').style.display='flex';eds[0].ed.focus()}
+function cellNow(){const n={q:toModel(eds[0].get()),a:toModel(eds[1].get())},s=$('fSur').value;if(s)n.x=s;if(!s||s==='none'){if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}if($('fArt').value)n.art=$('fArt').value;return n}
+function closeCell(save){if(save){const[r,c]=cur,n=cellNow();act(()=>data.rows[r].cells[c]=n)}else if(JSON.stringify(cellNow())!==start&&!confirm('Änderungen verwerfen?'))return;$('modal').style.display='none'}
+$('fSur').onchange=()=>{$('fAll').disabled=$('fAnn').disabled=!['','none'].includes($('fSur').value)};
 $('ok').onclick=()=>closeCell(true);$('close').onclick=()=>closeCell(false);
 
 /* ---------- Speichern, Öffnen, Neu, Vorschau ---------- */
@@ -198,6 +201,7 @@ function hints(){
   if(!cell.q&&!cell.a)return add('leer');
   if(!cell.q)add('Frage fehlt');
   if(!cell.a)add('Antwort fehlt');
+  if(cell.art==='bild'&&!cell.q.includes('<img'))add('Bild zum Aufdecken fehlt');
   ((cell.q+cell.a).match(/media\/[\w.-]+/g)||[]).forEach(m=>{const size=(MEDIA.get(m.slice(6))||'').length*.75;if(size>BIG)add('Datei sehr groß ('+Math.round(size/1e6)+' MB)')})}));
  return out;
 }
@@ -230,57 +234,89 @@ $('tiebtn').onclick=()=>{
 function showHelp(){
  if(document.getElementById('help'))return;
  const d=document.createElement('dialog');d.id='help';d.style.cssText='border:0;border-radius:10px;padding:0;width:min(760px,94vw);max-height:90vh;font:15px/1.55 Verdana,sans-serif;color:#111;box-shadow:0 10px 40px #0008';
- const head=t=>'<h3 style="margin:22px 0 8px;color:#2a3698">'+t+'</h3>';
- const list=(t,l,tag)=>head(t)+'<'+tag+' style="margin:0;padding-left:22px">'+l.map(x=>'<li style="margin-bottom:4px">'+x+'</li>').join('')+'</'+tag+'>';
- const table=(t,rows)=>head(t)+'<table style="width:100%;border-collapse:collapse">'+rows.map(r=>'<tr style="border-top:1px solid #ddd;vertical-align:top"><td style="padding:6px 12px 6px 0;width:190px"><b>'+r[0]+'</b></td><td style="padding:6px 0">'+r[1]+'</td></tr>').join('')+'</table>';
- d.innerHTML='<div style="padding:20px 24px 12px"><h2 style="margin:0">❓ So funktioniert dein Quiz-Editor</h2>'
- +list('In 4 Schritten zum Quiz',['Oben den Titel und die Kategorien eintippen.','Ein Feld anklicken. Frage und Antwort eingeben. Dann <b>Übernehmen</b>.','Mit <b>▶ Vorschau</b> ausprobieren.','Mit <b>Speichern</b> sichern. Zum Spielen die gespeicherte Datei oder <b>start.html</b> im Ordner doppelklicken.'],'ol')
- +table('Die Leiste oben, von links nach rechts',[
-  ['📄 Neues Quiz','Leert den Editor für ein neues Quiz.'],
+ /* Abschnitte zum Aufklappen; Strg+F im Browser findet auch in zugeklappten */
+ const part=(t,body,open)=>'<details'+(open?' open':'')+' style="border-top:2px solid #2a3698;padding:8px 0"><summary style="cursor:pointer;font-weight:bold;font-size:17px;color:#2a3698">'+t+'</summary>'+body+'</details>';
+ const list=(t,l,tag,open)=>part(t,'<'+tag+' style="margin:8px 0 0;padding-left:22px">'+l.map(x=>'<li style="margin-bottom:4px">'+x+'</li>').join('')+'</'+tag+'>',open);
+ const table=(t,rows)=>part(t,'<table style="width:100%;border-collapse:collapse;margin-top:8px">'+rows.map(r=>'<tr style="border-top:1px solid #ddd;vertical-align:top"><td style="padding:6px 12px 6px 0;width:190px"><b>'+r[0]+'</b></td><td style="padding:6px 0">'+r[1]+'</td></tr>').join('')+'</table>');
+ d.innerHTML='<div style="padding:20px 24px 12px"><h2 style="margin:0 0 6px">❓ So funktioniert dein Quiz-Editor</h2><p style="margin:0 0 12px">Klick auf eine Überschrift, um sie aufzuklappen.</p>'
+ +list('In 4 Schritten zum Quiz',['Oben den Titel und die Kategorien eintippen.','Ein Feld anklicken. Frage und Antwort eingeben. Dann <b>Übernehmen</b>.','Mit <b>▶ Vorschau</b> ausprobieren.','Mit <b>Speichern</b> sichern. Zum Spielen die gespeicherte Datei oder <b>start.html</b> im Ordner doppelklicken.'],'ol',true)
+ +table('Das Raster',[
+  ['Titel und Kategorien','Anklicken und tippen.'],
+  ['Punkte','Die Zahl links an jeder Zeile lässt sich ändern.'],
+  ['Feld','Anklicken öffnet das Fragefenster. Zum Tauschen ein Feld auf ein anderes ziehen.'],
+  ['Pfeile und Papierkorb','An Zeilen und Spalten: verschieben oder löschen. Die Punkte bleiben an ihrem Platz. Der Papierkorb im Feld leert nur dieses Feld.'],
+  ['Gelbe Schildchen','Zeigen, was am Feld eingestellt ist: <b>Alle</b>, <b>Zeit</b>, <b>Bild aufdecken</b> oder <b>★ Überraschung</b>.']])
+ +table('Die Leiste oben',[
+  ['📄 Neues Quiz','Leert den Editor. Größe und Design bleiben.'],
   ['📂 Öffnen','Öffnet ein Quiz von einem beliebigen Ort: eine Datei oder einen Ordner.'],
   ['↶ Rückgängig','Nimmt die letzte Änderung zurück.'],
   ['↷ Wiederholen','Holt die zurückgenommene Änderung wieder.'],
   ['+ Zeile','Fügt unten eine Zeile mit höheren Punkten an.'],
   ['+ Spalte','Fügt rechts eine neue Kategorie an.'],
-  ['Design','Wählt das Aussehen des Spiels. Mit <b>▶ Vorschau</b> siehst du es sofort.'],
-  ['▶ Vorschau','Zeigt das Spiel so, wie die Spieler es sehen. Es wird dabei nichts gespeichert.'],
-  ['⚠ Hinweise','Erscheint, wenn Felder leer sind, Fragen oder Antworten fehlen oder Dateien sehr groß sind. Ein Klick listet sie auf. Speichern geht trotzdem.'],
-  ['⚖ Stichfrage','Deine eigene Schätzfrage für einen Gleichstand. Ohne eigene kommen die eingebauten.'],
-  ['★ Überraschungen','Legt fest, wie viele Punkte geklaut werden, wie viele Robin Hood abgibt und ob nicht platzierte Überraschungen zufällig versteckt werden.'],
+  ['Design','Wählt das Aussehen des Spiels: Modern dunkel, Modern hell oder Game-Show / Neon.'],
+  ['Doppelte Punkte','So viele Fragen am Ende zählen doppelt. Leer: automatisch (so viele wie Spalten oder Zeilen, was mehr ist). 0: keine.'],
+  ['▶ Vorschau','Zeigt das Spiel so, wie die Spieler es sehen. Der echte Spielstand bleibt unberührt.'],
+  ['⚖ Stichfrage','Deine eigene Schätzfrage für einen Gleichstand. Die Lösung ist eine Zahl. Ohne eigene kommen die eingebauten.'],
+  ['★ Überraschungen','Wie viele Punkte geklaut werden, wie viele Robin Hood abgibt und ob nicht platzierte Überraschungen zufällig versteckt werden.'],
   ['❓ Anleitung','Öffnet dieses Fenster.'],
   ['📥 Bilder speichern','Holt Bilder aus dem Internet fest in die Datei. Dann laufen sie auch ohne Internet.'],
-  ['💾 Speichern','Beim ersten Mal wählst du: eine Datei (zum Weitergeben) oder ein Ordner (Medien einzeln). Geht auch mit Strg+S.'],
-  ['Speichern unter','Legt eine Kopie an, auch im anderen Format.']])
- +table('Im Fragefenster',[
-  ['▶ Feld ansehen','Zeigt nur dieses Feld so, wie die Spieler es sehen. Übernommen wird dabei nichts.'],
-  ['🖼 Link / ⬆ Bild','Fügt ein Bild aus dem Internet oder vom Computer ein.'],
-  ['🎵 Musik','Fügt eine Tondatei ein. Der Ton startet erst mit dem Play-Knopf.'],
-  ['Tempo','Links neben der Datei eintippen, zum Beispiel 2 oder 0,5. Von 0,1 bis 10. Im Spiel läuft der Ton in diesem Tempo.'],
-  ['⧉ Duplikat','Macht eine zweite Kopie der Datei mit eigenem Tempo.'],
+  ['⚠ Hinweise','Erscheint, wenn etwas fehlt (Frage, Antwort, Bild zum Aufdecken) oder eine Datei sehr groß ist. Ein Klick listet die Stellen auf. Speichern geht trotzdem.']])
+ +table('Speichern und Öffnen',[
+  ['💾 Speichern','Beim ersten Mal wählst du: eine Datei (zum Weitergeben) oder ein Ordner (Medien einzeln). Auch mit Strg+S, ein offenes Feld wird dabei übernommen.'],
+  ['Speichern unter','Legt eine Kopie an, auch im anderen Format. Die Kopie hat ihren eigenen Spielstand.'],
+  ['Sicherung','Nicht gespeicherte Änderungen merkt sich der Browser und bietet sie beim nächsten Start oder Öffnen wieder an.'],
+  ['Zweites Fenster','Wurde die Datei inzwischen woanders gespeichert, fragt der Editor vor dem Überschreiben.'],
+  ['Alte Quizze','Ein Quiz bringt sein Spiel selbst mit. Neuerungen bekommt es erst, wenn du es öffnest und wieder speicherst.'],
+  ['Browser','Edge oder Chrome. Firefox und Safari öffnen Quiz-Dateien und laden sie herunter, Ordner gehen dort nicht.']])
+ +table('Im Fragefenster: Text und Medien',[
+  ['x² x₂ F K U ⌫','Hochgestellt, tiefgestellt, fett, kursiv, unterstrichen, Formatierung entfernen.'],
+  ['🖼 Link / ⬆ Bild','Fügt ein Bild aus dem Internet oder vom Computer ein. Du kannst eine Bilddatei auch in das Textfeld ziehen.'],
+  ['🎵 Musik','Fügt eine Tondatei ein. Der Ton startet mit dem Play-Knopf.'],
+  ['Tempo','Links neben der Datei eintippen, zum Beispiel 2 oder 0,5. Von 0,1 bis 10.'],
+  ['⧉ Duplikat','Macht eine zweite Kopie der Tondatei mit eigenem Tempo.'],
   ['Text vor der Datei','Willst du „10x“ im Spiel sehen, schreib es in dieselbe Zeile vor die Datei. Der Text ändert das Tempo nicht.'],
   ['🎬 Video','Fügt ein Video vom Computer ein.'],
-  ['🔍 Zoom','Zeigt ein Bild stark vergrößert. Mit der Maus ziehst du den Ausschnitt zurecht. Das Mausrad ändert die Vergrößerung.'],
-  ['⏱ Timer','Legt die Zeit fest. Du kannst auch „45 Sekunden“ in die Frage schreiben.'],
-  ['🔗 / Σ / &lt;/&gt;','Link einfügen, Sonderzeichen einfügen oder den HTML-Code bearbeiten.'],
-  ['Überraschung','Legt eine bestimmte Überraschung fest auf dieses Feld. Im Raster erscheint ein ★.'],
-  ['Zwei Haken','„Es dürfen alle mitspielen“ und „Du hast X Sekunden Zeit“ zeigen vor der Frage eine Tafel. Der Timer startet erst nach dem Wegklicken.']])
- +list('Felder verschieben und löschen',['Ein Feld mit der Maus auf ein anderes ziehen. Die beiden tauschen den Platz.','Die Pfeile an Zeilen und Spalten verschieben sie. Der Papierkorb löscht.'],'ul')
+  ['🔗 / Σ / &lt;/&gt;','Link einfügen (zum Beispiel zu YouTube), Sonderzeichen einfügen oder den HTML-Code bearbeiten.'],
+  ['⏱ Timer','Nur im Feld Frage. Legt die Zeit fest. Du kannst auch „45 Sekunden“ oder „2 Minuten“ in die Frage schreiben. Jede solche Angabe in der Frage startet den Timer.'],
+  ['🔍 Zoom','Zeigt ein Bild stark vergrößert. Mit der Maus ziehst du den Ausschnitt zurecht, das Mausrad ändert die Vergrößerung. Nochmal klicken schaltet es aus.']])
+ +table('Im Fragefenster: Einstellungen',[
+  ['Art der Frage','<b>normal</b> oder <b>Bild schrittweise aufdecken</b>: Das erste Bild der Frage startet unscharf und wird in 4 Stufen klar (Taste W). Mit der Lösung ist es ganz scharf.'],
+  ['Tafel vor der Frage','„Es dürfen alle mitspielen“ und „Du hast X Sekunden Zeit“ zeigen vor der Frage eine Tafel. Der Timer startet erst nach dem Wegklicken.'],
+  ['Überraschung','<b>zufällig möglich</b> (Vorgabe), <b>keine</b> (hier wird nichts versteckt) oder eine bestimmte. Eine bestimmte ersetzt die Tafel vor der Frage.'],
+  ['▶ Feld ansehen','Zeigt nur dieses Feld so, wie die Spieler es sehen. Übernommen wird dabei nichts.'],
+  ['Übernehmen','Speichert das Feld. <b>Schließen ohne Speichern</b> (Esc) verwirft die Änderungen nach Rückfrage.']])
+ +list('Spiel: Start und Ablauf',['Anzahl der Teams wählen (auch „Ohne Spieler“), Namen eintragen, <b>Start</b>. <b>F11</b> schaltet den Vollbildmodus ein.','Gibt es Überraschungen, erscheint zuerst eine Übersicht. Ein Klick schließt sie.','Ein Feld anklicken öffnet die Frage. Gespielte Felder lassen sich erneut öffnen.','<b>🎲 Zufall</b> wählt ein offenes Feld aus. Es blinkt, dann anklicken. Solange das Quizmaster-Fenster offen ist, liegt der Knopf dort.','Der Spielstand wird von selbst gemerkt. Nach Schließen oder Neuladen geht es mit <b>Weiterspielen</b> weiter.','<b>Menü</b> führt zurück zum Start. Dort setzt <b>Neu starten</b> Punkte, Namen und Felder zurück und verteilt die Überraschungen neu.'],'ul')
+ +list('Spiel: Punkte',['Mit <b>+</b> und <b>−</b> am Team, <b>solange die Frage offen ist</b>: Plus gibt den vollen Wert, Minus zieht die Hälfte ab.','Bei geschlossener Frage zählt jeder Klick 100.','Name und Punktestand lassen sich anklicken und überschreiben.','Die letzten Fragen werden gold und zählen doppelt. Davor erscheint eine Ansage.'],'ul')
+ +table('Spiel: Tasten',[
+  ['Pfeiltasten','Auf dem Brett zum nächsten Feld.'],
+  ['Enter / Leertaste','Öffnet das markierte Feld.'],
+  ['Leertaste','Zeigt die Lösung.'],
+  ['Esc','Schließt die Frage.'],
+  ['T','Startet oder stoppt den Timer. Ein Klick auf die große Zeitanzeige geht auch.'],
+  ['W / Umschalt+W','Bild schärfer oder wieder unschärfer.'],
+  ['Zahl, dann ↑ oder ↓','Markiert das Team mit dieser Nummer und gibt oder nimmt Punkte. Esc hebt die Markierung auf, erst dann wirken Leertaste und Esc wieder auf die Frage.'],
+  ['Alt+A','Ton und Video automatisch abspielen, an oder aus.']])
  +table('Die vier Überraschungen',[
   ['Doppelte Punkte','Wer richtig antwortet, bekommt doppelt. Auf einem goldenen Feld gibt es das Dreifache.'],
-  ['Punkte klauen','Nur von Personen mit Punkten. Hat jemand weniger als den Klaubetrag, wird nur das Vorhandene abgezogen.'],
+  ['Punkte klauen','Nur von Personen mit Punkten. Hat jemand weniger als den Klaubetrag, wird nur das Vorhandene abgezogen. Ausgeführt wird es im Quizmaster-Fenster.'],
   ['Duell','Wer das Feld gewählt hat, fordert eine Person heraus. Nur die zwei antworten.'],
-  ['Robin Hood','Der erste Platz gibt dem letzten Punkte ab. Bei mehreren entscheidet der Zufall. Liegen alle gleich, passiert nichts.'],
-  ['Ablauf','Vor der Frage erscheint eine Tafel. Klick oder Leertaste schließt sie. Erst dann läuft ein Timer.']])
- +list('Beim Spielen',['Zuerst die Zahl der Spieler wählen.','Die Übersicht der Überraschungen erscheint. Ein Klick schließt sie.','Punkte vergeben, <b>solange die Frage offen ist</b>. Minus zieht dann die Hälfte ab. Bei geschlossener Frage zählt jeder Klick 100.','Die letzten Fragen werden gold und zählen doppelt.','Tasten: <b>Leertaste</b> zeigt die Lösung. <b>Esc</b> schließt die Frage. <b>T</b> stoppt den Timer.','<b>🎲 Zufall</b> wählt ein offenes Feld aus.'],'ul')
+  ['Robin Hood','Der erste Platz gibt dem letzten automatisch Punkte ab. Bei mehreren entscheidet der Zufall. Liegen alle gleich, passiert nichts.'],
+  ['Ablauf','Vor der Frage erscheint eine Tafel. Klick oder Leertaste schließt sie. Erst dann läuft ein Timer. Ist das zufällige Verstecken an, kommt jede Art einmal dazu, die du nicht selbst platziert hast. Felder mit „Alle“ oder „Zeit“ bleiben frei; bei zu wenig Platz fehlen Arten.']])
  +table('Dein Quizmaster-Fenster',[
-  ['Quizmaster','Der Knopf rechts im Spiel. Er öffnet dein Fenster mit allen Lösungen. Erlaube dafür Pop-ups.'],
-  ['↶ Punkte zurück','Korrigiert Fehlklicks.'],
+  ['Quizmaster','Der Knopf rechts im Spiel. Er öffnet dein Fenster mit allen Lösungen. Erlaube dafür Pop-ups. Zeig beim Übertragen nur das Spielfenster.'],
+  ['Tasten','Leertaste, Esc, T, W und Umschalt+W wirken auch in diesem Fenster.'],
+  ['Teams','Punkte mit + und − vergeben, Namen und Punktestand überschreiben.'],
+  ['Frage','Frage und Lösung sehen, Tafel wegklicken, Lösung aufdecken, Frage schließen.'],
+  ['Timer, Ton, Video','Starten, stoppen und von vorn. Medien der Lösung erst, wenn sie aufgedeckt ist.'],
+  ['Bild','Stufe sehen und schärfer oder unschärfer stellen. Du siehst das Bild immer scharf.'],
+  ['Raster unten','Ein Klick öffnet die Frage, wenn gerade keine offen ist. <b>★</b> zeigt dir, wo eine Überraschung steckt.'],
+  ['🎲 Zufall','Wählt ein offenes Feld aus. Mit <b>Gewählte Frage öffnen</b> geht es los.'],
   ['klaut / beklauen','Beim Klauen zuerst die Person anklicken, die klaut. Dann die, der etwas weggenommen wird. Sonst „Niemand klaut“.'],
-  ['Überraschungen an/aus','Schaltet die Überraschungen ab.'],
-  ['★ am Feld','Hier steckt eine Überraschung. Nur du siehst das.'],
-  ['🎁 Überraschungen zeigen','Blendet die Übersicht für alle ein. Benutzte sind grau.'],
-  ['⚖ Gleichstand','Erscheint bei gleichen Punkten auf Platz 1 bis 3.'],
-  ['🏆 Siegerehrung','Zeigt am Ende die Gewinner.']])
+  ['↶ Punkte zurück','Nimmt Punktänderungen Schritt für Schritt zurück.'],
+  ['✖2 Doppelte Punkte','Automatik, immer an oder aus.'],
+  ['🎁 Überraschungen','Übersicht für alle einblenden (benutzte sind grau) oder Überraschungen ganz abschalten.'],
+  ['⚖ Gleichstand','Erscheint bei gleichen Punkten (nicht 0) auf Platz 1 bis 3, sobald eine Frage gespielt ist. <b>Stichfrage starten</b>, Schätzungen eintragen, <b>Auflösen</b>: Wer näher liegt, steht vorn. <b>Andere Frage</b> wechselt, <b>Abbrechen</b> schließt.'],
+  ['🏆 Siegerehrung','Zeigt die Gewinner nacheinander. Ohne Quizmaster-Fenster erscheint der Knopf im Spiel, sobald alle Fragen gespielt sind.']])
  +list('Vor dem Spielabend',['Eine Proberunde machen und den Ton testen.','Danach im Spiel über das Menü <b>Neu starten</b>, damit alle bei 0 beginnen.'],'ul')
  +'</div><div style="position:sticky;bottom:0;background:#fff;text-align:right;padding:12px 24px;border-top:1px solid #ddd"><button style="font:inherit;padding:8px 22px;cursor:pointer" autofocus>Los geht\'s</button></div>';
  document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();

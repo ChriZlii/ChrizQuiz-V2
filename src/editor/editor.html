@@ -9,7 +9,13 @@
 <input id="title" placeholder="Titel eingeben">
 <div id="grid"></div>
 <div class="overlay" id="modal"><div class="box"><div class="head"><span id="mtitle"></span><span id="close">Schließen ohne Speichern [ESC]</span></div>
-<div class="cols" id="cols"></div><div style="text-align:center;padding:0 12px 10px"><b>Einblendung vor der Frage:</b> <label style="margin:0 16px 0 0;cursor:pointer"><input type="checkbox" id="fAll"> „Es dürfen alle mitspielen“</label><label style="margin:0 16px 0 0;cursor:pointer"><input type="checkbox" id="fAnn"> „Du hast X Sekunden Zeit“</label><br><small>Der Timer startet erst, wenn du die Einblendung wegklickst.</small><p style="margin:10px 0 0"><label><b>Überraschung an diesem Feld:</b> <select id="fSur" style="font:inherit"><option value="">keine feste</option><option value="dbl">Doppelte Punkte</option><option value="steal">Punkte klauen</option><option value="duel">Duell</option><option value="robin">Robin Hood</option></select></label><br><small>Ersetzt die Einblendung. Wirkt nur bei Feldern mit Frage oder Antwort.</small></p></div><div style="text-align:center;padding-bottom:12px"><button id="pvCell">▶ Feld ansehen</button> <button id="ok">Übernehmen</button></div></div></div>
+<div class="work"><div class="cols" id="cols"></div>
+<div class="opts"><!-- neue Einstellungen: je ein weiteres fieldset -->
+<fieldset><legend>Art der Frage</legend><select id="fArt" aria-label="Art der Frage"><option value="">normal</option><option value="bild">Bild schrittweise aufdecken</option></select></fieldset>
+<fieldset><legend>Tafel vor der Frage</legend><label><input type="checkbox" id="fAll"> „Es dürfen alle mitspielen“</label><label><input type="checkbox" id="fAnn"> „Du hast X Sekunden Zeit“</label><small>Der Timer startet erst nach dem Wegklicken.</small></fieldset>
+<fieldset><legend>Überraschung an diesem Feld</legend><select id="fSur" aria-label="Überraschung an diesem Feld"><option value="">zufällig möglich</option><option value="none">keine</option><option value="dbl">Doppelte Punkte</option><option value="steal">Punkte klauen</option><option value="duel">Duell</option><option value="robin">Robin Hood</option></select><small>„keine“: hier wird auch zufällig nichts versteckt. Eine gewählte Überraschung ersetzt die Tafel und wirkt nur mit Frage oder Antwort.</small></fieldset>
+</div>
+</div><div class="foot"><button id="pvCell">▶ Feld ansehen</button><button id="ok">Übernehmen</button></div></div></div>
 <input type="file" id="file" hidden="">
 <script>/*%ICONS%*/</script>
 <script>/*%DATA%*/</script>

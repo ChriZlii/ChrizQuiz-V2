@@ -6,7 +6,7 @@ const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
 
 function player() {
   return ['var GAME=' + json({ css: read('player/theme.css') + read('player/game.css'), qmCss: read('player/theme.css') + read('player/quizmaster.css'), html: read('player/game.html') }) + ';',
-    read('player/render.js'), read('player/game.js'), read('shared/icons.js'), read('player/extras.js'), read('player/quizmaster.js')].join('\n;\n');
+    read('player/render.js'), read('player/game.js'), read('player/fragearten.js'), read('shared/icons.js'), read('player/extras.js'), read('player/quizmaster.js')].join('\n;\n');
 }
 
 function build() {

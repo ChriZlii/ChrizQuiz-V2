@@ -99,6 +99,7 @@ var modal = {}
                 "inerts": inerts,
                 "doubles": [].map.call(document.querySelectorAll(".grid-row-questions [data-double]"), function(c){ return c.id; }),
                 "log": protokoll,
+                "stufen": [].reduce.call(document.querySelectorAll("[data-stufe]"), function(o, c){ o[c.id] = c.getAttribute("data-stufe"); return o; }, {}),
             }
         }
 
@@ -126,6 +127,7 @@ var modal = {}
         function clearState(){
             try {
                 localStorage.removeItem("game-" + QKEY);
+                localStorage.removeItem("x-" + QKEY); // neue Überraschungen verteilen
             } catch (e) {
 
             }
@@ -400,6 +402,10 @@ initial_state = {"page": "menu"}
                 }
 
                 protokoll = old_state.log || [];
+                for(var feld in old_state.stufen){
+                    var f = document.getElementById(feld);
+                    if(f){ f.setAttribute("data-stufe", old_state.stufen[feld]); }
+                }
                 (old_state.doubles || []).forEach(function(id){
                     var c = document.getElementById(id);
                     if(c){ c.setAttribute("data-double", ""); }
@@ -422,7 +428,7 @@ initial_state = {"page": "menu"}
                 t.querySelectorAll(".points")[0].textContent = "0"
             }
             protokoll = [];
-            try { localStorage.removeItem("x-" + QKEY); } catch (e) {} // neue Überraschungen verteilen
+            document.querySelectorAll("[data-stufe]").forEach(function(c){ c.removeAttribute("data-stufe"); });
             document.querySelectorAll(".inert").forEach(function(c){ c.classList.remove("inert"); });
             document.querySelectorAll("[data-double]").forEach(function(c){ c.removeAttribute("data-double"); });
             document.querySelectorAll('[aria-label="Beantwortet"]').forEach(function(c){ c.setAttribute("aria-label", c.querySelector(".cell-inner").textContent); });
@@ -572,6 +578,7 @@ initial_state = {"page": "menu"}
         }, 0)
 
         document.querySelectorAll(".active-question")[0].classList.add("inert");
+        scharf();
 
         if(current_cell){
             current_cell.setAttribute("aria-label", "Beantwortet");
@@ -646,6 +653,8 @@ initial_state = {"page": "menu"}
                 img.style.maxHeight = "100%";
             }
         }
+
+        zeigeStufe(cell);
 
         if(!no_push_state){
             try {

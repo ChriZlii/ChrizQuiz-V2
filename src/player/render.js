@@ -18,7 +18,7 @@
     g += '<div class="grid-row grid-row-questions' + cls + '" role="row">';
     row.cells.forEach(function (x, c) {
       var full = x.q || x.a;
-      g += '<div class="cell-group grid-cell" role="cell" id="cell-' + r + '-' + c + '"' + (x.all ? ' data-all="1"' : '') + (x.ann ? ' data-ann="1"' : '') +
+      g += '<div class="cell-group grid-cell" role="cell" id="cell-' + r + '-' + c + '"' + (x.all ? ' data-all="1"' : '') + (x.ann ? ' data-ann="1"' : '') + (x.art === 'bild' ? ' data-art="bild"' : '') +
         (x.x && full ? ' data-fix="' + esc(x.x) + '"' : '') + ' tabindex="0" aria-label="' + esc(row.points) + '" data-row="' + (r + 1) + '" data-col="' + c + '">' +
         '<div class="cell ' + (full ? 'points' : 'inert') + '"><div class="cell-inner" data-category="' + esc(Q.cats[c]) + '">' + (full ? esc(row.points) : '&mdash;') + '</div>\n' +
         '<div class="front answer" tabindex="0">' + media(x.q) + '</div>\n<div class="back question" tabindex="0">' + media(x.a) + '</div>\n</div></div>';

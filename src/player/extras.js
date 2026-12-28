@@ -200,7 +200,7 @@ setInterval(function(){
  var old=null;try{old=JSON.parse(localStorage.getItem(XK))}catch(e){}
  if(old){Object.keys(old).forEach(function(id){var c=document.getElementById(id);if(c){c.setAttribute('data-x',old[id][0]);if(old[id][1])c.setAttribute('data-xused','1')}})}
  else{
-  var fix=all.filter(function(c){return c.hasAttribute('data-fix')});
+  var fix=all.filter(function(c){return c.hasAttribute('data-fix')&&c.getAttribute('data-fix')!=='none'});
   fix.forEach(function(c){c.setAttribute('data-x',c.getAttribute('data-fix'))});
   open=open.filter(function(c){return !c.hasAttribute('data-fix')});
   if(!window.XCFG||window.XCFG.rest!==false)['dbl','steal','duel','robin'].forEach(function(k){if(open.length&&!fix.some(function(c){return c.getAttribute('data-fix')===k}))open.splice(Math.floor(Math.random()*open.length),1)[0].setAttribute('data-x',k)});
@@ -308,6 +308,7 @@ function state(){
  var menu=inMenu(),list=menu?[]:teams(),act=activeCell();
  return{menu:menu,cell:act&&act.id,shown:solutionShown(),gate:!!gate,ver:ver,timer:!!(act&&total),running:running,rolling:!!roller,picked:!!picked,
   values:[pointsFor(false),pointsFor(true)],
+  bild:bildFeld()&&!solutionShown()?stufe(bildFeld()):null,
   media:medien().map(function(m){return{video:m.tagName==='VIDEO',solution:!!m.closest('.question'),playing:!m.paused&&!m.ended}}),
   teams:list.map(function(t){return{name:t.querySelector('.name').textContent,points:t.querySelector('.points').textContent}}),
   cells:cells().map(function(c){return c.className}),
@@ -336,6 +337,7 @@ function action(a,i){
  if(a==='reveal'&&modal.is_open)modal.reveal();
  else if(a==='close'&&modal.is_open)modal.hide();
  else if(a==='media'||a==='rewind'){var m=medien()[i];if(!m)return;if(a==='rewind')m.currentTime=0;else if(m.paused||m.ended)m.play().catch(function(){});else m.pause()}
+ else if(a==='schaerfer'||a==='unschaerfer')weiter(a==='schaerfer'?1:-1);
  else if(a==='tstart')startStop();
  else if(a==='treset')treset();
  else if(a==='roll')roll();

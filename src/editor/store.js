@@ -52,7 +52,8 @@ function checkQuiz(q) {
       const n = { q: clean_html(c.q), a: clean_html(c.a) };
       if (c.all) n.all = true;
       if (c.ann) n.ann = true;
-      if (['dbl', 'steal', 'duel', 'robin'].includes(c.x)) n.x = c.x;
+      if (c.art === 'bild') n.art = c.art;
+      if (['dbl', 'steal', 'duel', 'robin', 'none'].includes(c.x)) n.x = c.x;
       return n;
     }) })) };
   if (['hell', 'neon'].includes(q.theme)) data.theme = q.theme;

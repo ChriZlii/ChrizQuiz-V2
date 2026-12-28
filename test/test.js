@@ -372,6 +372,32 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await neuLaden(); await openCell('cell-2-0'); assert.deepStrictEqual(await werte(), [600, 300]);
   });
 
+  await test('Bild aufdecken: nur wenn eingestellt, stufenweise mit W und im Quizmaster, scharf nach der Lösung', async () => {
+    const bild = `<p>Wer ist das?</p><img src="${PNG}">`;
+    await party(`data.rows[2].cells[0]={q:${JSON.stringify(bild)},a:'<p>x</p>',art:'bild'}; data.rows[2].cells[1]={q:${JSON.stringify(bild)},a:'<p>y</p>'};`);
+    const filter = () => js(`getComputedStyle(document.querySelector('#question-modal .answer img')).filter`);
+    const radius = async () => parseFloat((await filter()).replace('blur(', '')) || 0;
+    await openCell('cell-2-1'); assert.strictEqual(await filter(), 'none'); await key('Escape', 27);
+    await openCell('cell-2-0'); const start = await radius(); assert.ok(start > 0);
+    assert.strictEqual(await js(`getComputedStyle(${QM}.querySelector('#now .two img')).filter`), 'none');
+    await key('w', 87, 'KeyW'); const zwei = await radius(); assert.ok(zwei < start && zwei > 0);
+    await qm('[data-a=schaerfer]'); assert.ok(await radius() < zwei);
+    await qm('[data-a=unschaerfer]'); assert.strictEqual(await radius(), zwei);
+    await load(path.join(work, 'spiel/party.html')); await js(`document.getElementById('submit').click()`); await sleep(900); await js(`document.getElementById('x-intro')?.click()`);
+    await openCell('cell-2-0'); assert.strictEqual(await radius(), zwei);
+    await js(`document.querySelectorAll('#teams .minus')[0].click()`); await sleep(300); await key('w', 87, 'KeyW'); assert.ok(await radius() < zwei);
+    await key(' ', 32, 'Space'); assert.strictEqual(await filter(), 'none');
+    await key('Escape', 27); await openCell('cell-2-0'); assert.strictEqual(await filter(), 'none');
+  });
+
+  await test('Bild aufdecken: im Editor je Frage eingestellt und mitgespeichert', async () => {
+    await js(`data=emptyQuiz(2,2); changed(); render(); openCell(0,0); document.getElementById('fArt').value='bild'; eds[0].set('<p>ohne Bild</p>'); eds[1].set('x'); closeCell(true)`);
+    assert.deepStrictEqual(await js(`[data.rows[0].cells[0].art, checkQuiz(JSON.parse(JSON.stringify(data))).rows[0].cells[0].art, data.rows[0].cells[1].art||'']`), ['bild', 'bild', '']);
+    assert.match(await js(`hints().map(h=>h.text).join('|')`), /Bild zum Aufdecken fehlt/);
+    await js(`openCell(0,0)`); assert.strictEqual(await js(`document.getElementById('fArt').value`), 'bild');
+    await js(`closeCell(false); openCell(0,1)`); assert.strictEqual(await js(`document.getElementById('fArt').value`), '');
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);
@@ -428,6 +454,18 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.deepStrictEqual(await names(), ['Clara', 'Ben']);
     await toMenu(); await js(`document.getElementById('re-init').click()`); await sleep(900);
     assert.deepStrictEqual(await names(), ['Spieler 1', 'Spieler 2']);
+  });
+
+  await test('Neu starten direkt nach dem Neuladen verteilt die Überraschungen neu', async () => {
+    await freshGame(); await js(`localStorage.setItem('x-'+window.QKEY, JSON.stringify({'cell-0-0':['dbl',true]}))`);
+    await load(auditFile); await js(`window.confirm=()=>true; document.getElementById('re-init').click()`); await sleep(900);
+    assert.strictEqual(await js(`document.querySelectorAll('[data-xused]').length`), 0);
+  });
+
+  await test('Überraschung "keine": hier wird auch zufällig nichts versteckt', async () => {
+    await freshGame(); await toMenu();
+    await js(`window.XCFG={rest:true}; localStorage.removeItem('x-'+window.QKEY); document.querySelectorAll('.grid-row-questions .grid-cell').forEach(c=>c.setAttribute('data-fix','none')); document.getElementById('submit').click()`); await sleep(900);
+    assert.strictEqual(await js(`document.querySelectorAll('[data-x]').length`), 0);
   });
 
   await test('Audit 1: aufgedeckte Frage bleibt nach Neuladen benutzt', async () => {
