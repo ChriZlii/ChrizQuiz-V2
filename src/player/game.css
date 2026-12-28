@@ -73,3 +73,4 @@ body.qm-on #teams .pointer, body.qm-on #qm-open { display: none; }
 #team-names input { margin-top: 2vmin; width: 12em; font: inherit; font-size: max(16px, 2.8vh); text-align: center; padding: 1vmin 1.6vmin; border-radius: 12px; border: 2px solid var(--card-line); background: var(--card); color: var(--fg); }
 #team-chooser-wrapper #submit { background: var(--hl-bg); color: var(--hl-fg); border-color: var(--hl-bg); font-weight: 800; }
 #fullscreen { color: var(--muted); margin: 3vmin 0 0; }
+.hints{text-align:left;width:fit-content;max-width:90%;margin:3vh auto 0;font-size:.8em;line-height:1.5}

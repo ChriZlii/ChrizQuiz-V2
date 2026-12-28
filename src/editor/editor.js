@@ -28,7 +28,7 @@ function render(){
    const has=cell.q||cell.a, inner=el('div','inner',toView(cell.q||cell.a));
    if(!has){inner.textContent=row.points;inner.classList.add('empty');inner.dataset.row=r}
    inner.querySelectorAll('img').forEach(i=>i.draggable=false);
-   d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Einblendung vor der Frage';d.append(t)}if(cell.art==='bild'){const t=el('div','','Bild aufdecken');t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Art der Frage';d.append(t)}if(cell.x){const t=el('div','',cell.x==='none'?'ohne Überraschung':'★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
+   d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Einblendung vor der Frage';d.append(t)}if(cell.art){const t=el('div','',cell.art==='bild'?'Bild aufdecken':'Hinweise');t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Art der Frage';d.append(t)}if(cell.x){const t=el('div','',cell.x==='none'?'ohne Überraschung':'★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
    d.onclick=()=>openCell(r,c);
    d.ondragstart=e=>e.dataTransfer.setData('text/cell',r+','+c);
    d.ondragover=e=>e.preventDefault();
@@ -77,9 +77,10 @@ function pick(accept,fn){const f=$('file');f.accept=accept;f.value='';f.onchange
 function shrink(f,fn){const rd=new FileReader();rd.onload=()=>{if(/gif|svg/.test(f.type))return fn(rd.result);const i=new Image();i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);fn(c.toDataURL(f.type==='image/png'?'image/png':'image/jpeg',.85))};i.onerror=()=>alert('Dieses Bildformat kann der Browser nicht lesen.');i.src=rd.result};rd.readAsDataURL(f)}
 eds=[makeField('Frage','Was die Teams zuerst sehen.',true),makeField('Richtige Antwort','Erscheint mit der Leertaste.')];
 eds.forEach(e=>{e.ed.ondragover=ev=>ev.preventDefault();e.ed.ondrop=ev=>{const f=ev.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){ev.preventDefault();shrink(f,u=>e.ed.insertAdjacentHTML('beforeend',`<img src="${u}">`))}}});
-function openCell(r,c){cur=[r,c];const x=data.rows[r].cells[c];eds[0].set(toView(x.q));eds[1].set(toView(x.a));$('fAll').checked=!!x.all;$('fAnn').checked=!!x.ann;$('fSur').value=x.x||'';$('fSur').onchange();$('fArt').value=x.art||'';start=JSON.stringify(cellNow());$('mtitle').textContent=(data.cats[c]||'Kategorie')+' für '+data.rows[r].points;$('modal').style.display='flex';eds[0].ed.focus()}
-function cellNow(){const n={q:toModel(eds[0].get()),a:toModel(eds[1].get())},s=$('fSur').value;if(s)n.x=s;if(!s||s==='none'){if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}if($('fArt').value)n.art=$('fArt').value;return n}
+function openCell(r,c){cur=[r,c];const x=data.rows[r].cells[c];eds[0].set(toView(x.q));eds[1].set(toView(x.a));$('fAll').checked=!!x.all;$('fAnn').checked=!!x.ann;$('fSur').value=x.x||'';$('fSur').onchange();$('fArt').value=x.art||'';$('fArt').onchange();document.querySelectorAll('.fH').forEach((e,i)=>e.value=(x.h||[])[i]||'');start=JSON.stringify(cellNow());$('mtitle').textContent=(data.cats[c]||'Kategorie')+' für '+data.rows[r].points;$('modal').style.display='flex';eds[0].ed.focus()}
+function cellNow(){const n={q:toModel(eds[0].get()),a:toModel(eds[1].get())},s=$('fSur').value;if(s)n.x=s;if(!s||s==='none'){if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}if($('fArt').value)n.art=$('fArt').value;if(n.art==='hinweise')n.h=[...document.querySelectorAll('.fH')].map(e=>e.value.trim());return n}
 function closeCell(save){if(save){const[r,c]=cur,n=cellNow();act(()=>data.rows[r].cells[c]=n)}else if(JSON.stringify(cellNow())!==start&&!confirm('Änderungen verwerfen?'))return;$('modal').style.display='none'}
+$('fArt').onchange=()=>{$('fHin').hidden=$('fArt').value!=='hinweise'};
 $('fSur').onchange=()=>{$('fAll').disabled=$('fAnn').disabled=!['','none'].includes($('fSur').value)};
 $('ok').onclick=()=>closeCell(true);$('close').onclick=()=>closeCell(false);
 
@@ -202,6 +203,7 @@ function hints(){
   if(!cell.q)add('Frage fehlt');
   if(!cell.a)add('Antwort fehlt');
   if(cell.art==='bild'&&!cell.q.includes('<img'))add('Bild zum Aufdecken fehlt');
+  if(cell.art==='hinweise'&&cell.h.some(t=>!t))add('Hinweis fehlt');
   ((cell.q+cell.a).match(/media\/[\w.-]+/g)||[]).forEach(m=>{const size=(MEDIA.get(m.slice(6))||'').length*.75;if(size>BIG)add('Datei sehr groß ('+Math.round(size/1e6)+' MB)')})}));
  return out;
 }
@@ -245,7 +247,7 @@ function showHelp(){
   ['Punkte','Die Zahl links an jeder Zeile lässt sich ändern.'],
   ['Feld','Anklicken öffnet das Fragefenster. Zum Tauschen ein Feld auf ein anderes ziehen.'],
   ['Pfeile und Papierkorb','An Zeilen und Spalten: verschieben oder löschen. Die Punkte bleiben an ihrem Platz. Der Papierkorb im Feld leert nur dieses Feld.'],
-  ['Gelbe Schildchen','Zeigen, was am Feld eingestellt ist: <b>Alle</b>, <b>Zeit</b>, <b>Bild aufdecken</b> oder <b>★ Überraschung</b>.']])
+  ['Gelbe Schildchen','Zeigen, was am Feld eingestellt ist: <b>Alle</b>, <b>Zeit</b>, <b>Bild aufdecken</b>, <b>Hinweise</b> oder <b>★ Überraschung</b>.']])
  +table('Die Leiste oben',[
   ['📄 Neues Quiz','Leert den Editor. Größe und Design bleiben.'],
   ['📂 Öffnen','Öffnet ein Quiz von einem beliebigen Ort: eine Datei oder einen Ordner.'],
@@ -280,7 +282,7 @@ function showHelp(){
   ['⏱ Timer','Nur im Feld Frage. Legt die Zeit fest. Du kannst auch „45 Sekunden“ oder „2 Minuten“ in die Frage schreiben. Jede solche Angabe in der Frage startet den Timer.'],
   ['🔍 Zoom','Zeigt ein Bild stark vergrößert. Mit der Maus ziehst du den Ausschnitt zurecht, das Mausrad ändert die Vergrößerung. Nochmal klicken schaltet es aus.']])
  +table('Im Fragefenster: Einstellungen',[
-  ['Art der Frage','<b>normal</b> oder <b>Bild schrittweise aufdecken</b>: Das erste Bild der Frage startet unscharf und wird in 4 Stufen klar (Taste W). Mit der Lösung ist es ganz scharf.'],
+  ['Art der Frage','<b>normal</b>, <b>Bild schrittweise aufdecken</b> oder <b>4 Hinweise nacheinander</b>. Hinweise: Anfangs ist keiner zu sehen, jeder kommt mit Taste W (zurück: Umschalt+W), bei jedem Öffnen wieder von vorn. Mit dem ersten Hinweis gilt der volle Wert, dann sinkt er je Hinweis um ein Viertel (400, 300, 200, 100), eine falsche Antwort kostet die Hälfte davon. Bild: Das erste Bild der Frage startet unscharf und wird in 4 Stufen klar (Taste W). Mit der Lösung ist es ganz scharf.'],
   ['Tafel vor der Frage','„Es dürfen alle mitspielen“ und „Du hast X Sekunden Zeit“ zeigen vor der Frage eine Tafel. Der Timer startet erst nach dem Wegklicken.'],
   ['Überraschung','<b>zufällig möglich</b> (Vorgabe), <b>keine</b> (hier wird nichts versteckt) oder eine bestimmte. Eine bestimmte ersetzt die Tafel vor der Frage.'],
   ['▶ Feld ansehen','Zeigt nur dieses Feld so, wie die Spieler es sehen. Übernommen wird dabei nichts.'],

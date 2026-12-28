@@ -2,6 +2,7 @@
    dieses Fenster liest sie über window.SHOW (extras.js) und schickt Aktionen dorthin zurück. */
 (function(game){
 var w=null,sig='',timer=null;
+function stufenKnoepfe(a){var h=a.art==='hinweise';return'<p><b>'+(h?'Hinweise: '+a.n+' von '+a.max:'Bild: Stufe '+a.n+' von '+a.max)+'</b> '+button('schaerfer',h?'Nächster Hinweis (W)':'Schärfer (W)',null,a.n>=a.max?' disabled':'')+' '+button('unschaerfer',h?'Hinweis zurück (Umschalt+W)':'Unschärfer (Umschalt+W)',null,a.n?'':' disabled')+'</p>'}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML.replace(/"/g,'&quot;')}
 function join(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1]}
 function button(action,label,i,attrs){return'<button data-a="'+action+'"'+(i==null?'':' data-i="'+i+'"')+(attrs||'')+'>'+label+'</button>'}
@@ -22,7 +23,7 @@ function questionView(s){
  return'<h2>'+esc(q.title)+'</h2>'
   +(s.gate?'<p>'+button('gate','▶ Einblendung wegklicken und starten',null,' class="on"')+'</p>':'')
   +(s.timer?'<p><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu')+'</p>':'')
-  +(s.bild==null?'':'<p><b>Bild: Stufe '+s.bild+' von '+STUFEN+'</b> '+button('schaerfer','Schärfer (W)',null,s.bild>=STUFEN?' disabled':'')+' '+button('unschaerfer','Unschärfer (Umschalt+W)',null,s.bild?'':' disabled')+'</p>')
+  +(s.auf?stufenKnoepfe(s.auf):'')
   +s.media.map(function(m,i){return'<p>'+button('media',(m.playing?'⏸ ':'▶ ')+(m.video?'Video':'Ton')+(m.solution?' (Lösung)':' (Frage)'),i)+' '+button('rewind','↺ Von vorn',i)+'</p>'}).join('')
   +'<div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div>'
   +'<p>'+button('reveal','Lösung aufdecken (Leertaste)',null,s.shown?' disabled':'')+' '+button('close','Frage schließen (Esc)')+'</p>';

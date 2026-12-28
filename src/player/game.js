@@ -43,6 +43,7 @@ function pointsFor(minus){
     var question = modal.is_open && document.querySelector(".active-question");
     if(!question){ return 100; }
     var val = parseInt(question.querySelector(".cell-inner").innerText, 10);
+    if(question.getAttribute("data-art") === "hinweise"){ val = Math.round(val * (STUFEN - Math.max(0, stufe(question) - 1)) / STUFEN); }
     var doubled = question.hasAttribute("data-double");
     var surprise = question.getAttribute("data-x") === "dbl" && question.hasAttribute("data-xused");
     if(doubled){ val *= 2; }
@@ -654,8 +655,6 @@ initial_state = {"page": "menu"}
             }
         }
 
-        zeigeStufe(cell);
-
         if(!no_push_state){
             try {
                 history.pushState({"page": "slide", "cell": cell.getAttribute("id")}, "Quiz");
@@ -682,6 +681,7 @@ initial_state = {"page": "menu"}
         var content = document.querySelectorAll('#question-modal .modal-inner')[0];
         shrink_in_place(content, Math.round(window.innerHeight * .085), 24);
         q.style.display = "none";
+        zeigeStufe(cell); // erst nach dem Messen: die Schrift muss für alle Hinweise passen
 
         modal.is_open = true; // flag for the keyboard event
         document.querySelectorAll(".grid")[0].setAttribute("aria-hidden", "true");

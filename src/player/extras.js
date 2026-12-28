@@ -85,6 +85,8 @@ var ac=null;
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
 document.addEventListener('click',audio,true);document.addEventListener('keydown',audio,true);
 function tone(f,dur,vol,type){var a=audio();if(!a)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur)}
+// Hinweise zählen nicht: "90 Minuten" als Hinweis soll keinen Timer starten
+function timerText(c){var f=c.querySelector('.front').cloneNode(true),h=f.querySelector('.hints');if(h)h.remove();return f.textContent}
 function seconds(t){var x=t.match(/(\d+)\s*Sek/i);if(x)return +x[1];x=t.match(/(\d+)\s*Min/i);return x?x[1]*60:0}
 var tcell=null,total=0,left=0,end=0,running=false,last=0;
 var tb=document.createElement('button');
@@ -128,7 +130,7 @@ function treset(){running=false;left=total*1000;tick()}
 function tlabel(){var s=Math.ceil(left/1000);return left<=0?'Zeit um!':(running?'':'▶ ')+(s>=60?Math.floor(s/60)+':'+('0'+s%60).slice(-2):s)}
 function tick(){
  var c=modal.is_open?document.querySelector('.active-question'):null;
- if(c!==tcell){tcell=c;total=c?seconds(c.querySelector('.front').textContent):0;left=total*1000;gateClose(false);var g=!!c&&(c.hasAttribute('data-all')||c.hasAttribute('data-ann'));var xw=!!c&&!!c.xwait;running=total>0&&!g&&!xw;if(running){end=Date.now()+left;last=total;tone(880,.2,.3)}if(g)gateOpen(c,total)}
+ if(c!==tcell){tcell=c;total=c?seconds(timerText(c)):0;left=total*1000;gateClose(false);var g=!!c&&(c.hasAttribute('data-all')||c.hasAttribute('data-ann'));var xw=!!c&&!!c.xwait;running=total>0&&!g&&!xw;if(running){end=Date.now()+left;last=total;tone(880,.2,.3)}if(g)gateOpen(c,total)}
  var q=document.querySelector('#question-modal .modal-inner .question');
  if(running&&q&&q.style.display==='block'){left=Math.max(0,end-Date.now());running=false}
  if(running){
@@ -308,7 +310,7 @@ function state(){
  var menu=inMenu(),list=menu?[]:teams(),act=activeCell();
  return{menu:menu,cell:act&&act.id,shown:solutionShown(),gate:!!gate,ver:ver,timer:!!(act&&total),running:running,rolling:!!roller,picked:!!picked,
   values:[pointsFor(false),pointsFor(true)],
-  bild:bildFeld()&&!solutionShown()?stufe(bildFeld()):null,
+  auf:stufenFeld()&&!solutionShown()?{art:stufenFeld().getAttribute('data-art'),n:stufe(stufenFeld()),max:STUFEN}:null,
   media:medien().map(function(m){return{video:m.tagName==='VIDEO',solution:!!m.closest('.question'),playing:!m.paused&&!m.ended}}),
   teams:list.map(function(t){return{name:t.querySelector('.name').textContent,points:t.querySelector('.points').textContent}}),
   cells:cells().map(function(c){return c.className}),

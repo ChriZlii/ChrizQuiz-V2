@@ -398,6 +398,28 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await js(`closeCell(false); openCell(0,1)`); assert.strictEqual(await js(`document.getElementById('fArt').value`), '');
   });
 
+  await test('Hinweisfrage: anfangs keiner, einzeln mit W, Wert sinkt, falsch kostet die Hälfte, kein Timer aus Hinweisen', async () => {
+    await party(`data.rows[2].cells[0]={q:'<p>Wer bin ich?</p>',a:'<p>x</p>',art:'hinweise',h:['eins','zwei','90 Minuten','<b>vier']};`);
+    const sichtbar = () => js(`document.querySelectorAll('#question-modal .answer .hints li:not([hidden])').length`);
+    const werte = () => js('SHOW.state().values');
+    await openCell('cell-2-0'); assert.strictEqual(await sichtbar(), 0); assert.deepStrictEqual(await werte(), [300, 150]);
+    assert.ok(!await js('SHOW.state().timer'));
+    await key('w', 87, 'KeyW'); assert.strictEqual(await sichtbar(), 1); assert.deepStrictEqual(await werte(), [300, 150]);
+    await qm('[data-a=schaerfer]'); assert.deepStrictEqual(await werte(), [225, 113]);
+    await qm('[data-a=schaerfer]'); await key('w', 87, 'KeyW'); assert.deepStrictEqual(await werte(), [75, 38]);
+    await qm('[data-a=unschaerfer]'); assert.strictEqual(await sichtbar(), 3);
+    await key(' ', 32, 'Space'); assert.strictEqual(await sichtbar(), 4); assert.deepStrictEqual(await werte(), [150, 75]);
+    await key('Escape', 27); await openCell('cell-2-0'); assert.strictEqual(await sichtbar(), 0); assert.deepStrictEqual(await werte(), [300, 150]);
+  });
+
+  await test('Hinweisfrage: im Editor eingegeben und mitgespeichert', async () => {
+    await js(`data=emptyQuiz(2,2); changed(); render(); openCell(0,0); document.getElementById('fArt').value='hinweise'; document.getElementById('fArt').onchange(); eds[0].set('<p>Wer?</p>'); eds[1].set('x'); document.querySelectorAll('.fH').forEach((e,i)=>e.value=i<3?'H'+i:''); closeCell(true)`);
+    assert.deepStrictEqual(await js(`checkQuiz(JSON.parse(JSON.stringify(data))).rows[0].cells[0].h`), ['H0', 'H1', 'H2', '']);
+    assert.match(await js(`hints().map(h=>h.text).join('|')`), /Hinweis fehlt/);
+    await js(`openCell(0,0)`); assert.strictEqual(await js(`document.querySelectorAll('.fH')[2].value`), 'H2');
+    await js(`closeCell(false); openCell(0,1)`); assert.strictEqual(await js(`document.querySelectorAll('.fH')[2].value`), '');
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);

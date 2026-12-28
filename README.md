@@ -33,7 +33,7 @@ src/demo.json Demo-Quiz beim Start
 
 ## Datenformat (`format: 1`)
 
-`{format, id, saved, title, cats[], rows[{points, cells[{q, a, all?, ann?, x?, art?}]}], tie?, x?, theme?, dbl?}`
+`{format, id, saved, title, cats[], rows[{points, cells[{q, a, all?, ann?, x?, art?, h?}]}], tie?, x?, theme?, dbl?}`
 
 `theme`: `hell` oder `neon`, ohne Angabe „Modern dunkel“. Die Farben stehen oben in `src/player/theme.css`.
 
