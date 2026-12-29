@@ -333,8 +333,15 @@ function parallel(n) {
     assert.deepStrictEqual(await knoepfe(), ['+100', '−100']);
     await openCell('cell-2-0'); await sleep(400);
     assert.deepStrictEqual(await knoepfe(), ['+300', '−150']);
-    assert.strictEqual(await js(`(()=>{const d=${QM}; d.getElementById('root').style.minHeight='3000px'; d.documentElement.scrollTop=1e5; const r=d.querySelector('.teams').getBoundingClientRect(), o=r.top; d.documentElement.scrollTop=0;
-      return o>=0 && o<5 && r.bottom < d.getElementById('now').getBoundingClientRect().bottom})()`), true);
+    /* Teams und Bedienleiste stehen fest, nur die Mitte scrollt, auch über das Neuzeichnen hinweg */
+    assert.deepStrictEqual(await js(`(()=>{const d=${QM}, w=d.defaultView, $=q=>d.querySelector(q), m=$('#mid'); m.insertAdjacentHTML('beforeend','<div style="height:3000px"></div>'); m.scrollTop=1e5;
+      return [m.scrollTop>0, $('.teams').getBoundingClientRect().top<20, $('#bar').getBoundingClientRect().bottom<=w.innerHeight, d.documentElement.scrollHeight<=w.innerHeight,
+        !!$('#bar [data-a=reveal]'), !!$('#bar [data-a=close]'), w.getComputedStyle($('.teams')).gridTemplateColumns.split(' ').length, w.getComputedStyle($('td span')).webkitLineClamp]})()`),
+      [true, true, true, true, true, true, 5, '2']);
+    const oben = () => js(`${QM}.getElementById('mid').scrollTop`);
+    await js(`{const m=${QM}.getElementById('mid'); m.style.height='100px'; m.style.flex='none'; m.scrollTop=50}`);
+    await qm('.teams [data-a=plus][data-i="0"]'); assert.strictEqual(await oben(), 50);
+    await key('Escape', 27); await openCell('cell-2-1'); await sleep(400); assert.strictEqual(await oben(), 0);
   });
 
   await test('Quizmaster: Ton der offenen Frage starten, stoppen, zurücksetzen', async () => {

@@ -1,11 +1,18 @@
 /* Quizmaster-Fenster; die Farben je Design stehen in theme.css. */
-body { margin: 0; padding: 12px; background: var(--bg); color: var(--fg); font: 15px var(--font); }
+/* Teams oben und Bedienleiste unten stehen fest, nur die Mitte scrollt */
+#root { display: flex; flex-direction: column; height: 100vh; }
+#top { padding: 8px 8px 0; }
+#mid { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; }
+#bar { padding: 8px; border-top: 2px solid var(--card-line); }
+#bar p { margin: 6px 0 0; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px var(--font); }
 button { font: 14px var(--font); padding: 6px 12px; cursor: pointer; background: var(--card); color: var(--fg); border: 2px solid var(--card-line); border-radius: 8px; }
 button:disabled { opacity: .4; cursor: default; }
 button.on { background: var(--hl-bg); color: var(--hl-fg); font-weight: bold; }
 #now { background: var(--card); border: 3px solid var(--accent); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
 #now h2 { margin: 0 0 8px; font-size: 18px; }
-#tm { font-size: 40px; margin-right: 14px; }
+#tm { font-size: 30px; margin-right: 10px; vertical-align: middle; }
 #tm.late { color: var(--warn); }
 .two { display: flex; gap: 12px; }
 .two > div { flex: 1; min-width: 0; background: var(--bg); padding: 10px; overflow: hidden; border-radius: 8px; }
@@ -13,13 +20,12 @@ button.on { background: var(--hl-bg); color: var(--hl-fg); font-weight: bold; }
 #now img { max-width: 100%; max-height: 30vh; }
 #now p { margin: 6px 0; }
 a { color: inherit; }
-/* oben festgehalten, damit die Punkteknöpfe ohne Scrollen erreichbar bleiben */
-.teams { display: flex; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 4px 0 10px; }
-.team { background: var(--card); border: 2px solid var(--card-line); border-radius: 8px; padding: 6px; min-width: 112px; text-align: center; }
-.team .name { min-width: 100px; white-space: nowrap; font-weight: bold; font-size: 18px; border-bottom: 2px solid var(--card-line); margin-bottom: 4px; }
+.teams { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.team { background: var(--card); border: 2px solid var(--card-line); border-radius: 8px; padding: 4px; text-align: center; }
+.team .name { overflow: hidden; white-space: nowrap; font-weight: bold; font-size: 18px; border-bottom: 2px solid var(--card-line); margin-bottom: 4px; }
 .team .points { font-weight: bold; font-size: 20px; color: var(--points); }
 .pm { display: flex; gap: 6px; }
-.undo { text-align: right; margin-bottom: 12px; }
+.undo { text-align: right; margin: 6px 0; }
 .undo button { font-size: 12px; padding: 3px 10px; background: none; color: var(--bad); border: 2px dashed var(--bad); }
 .pm button { flex: 1; font: bold 20px/30px var(--font); padding: 0 6px; user-select: none; }
 .pm .plus { color: var(--good); }
@@ -31,6 +37,7 @@ a { color: inherit; }
 .warn { background: var(--bad); color: var(--ov-bg); padding: 8px; font-weight: bold; }
 table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 th, td { border: 1px solid var(--card-line); padding: 4px; vertical-align: top; font-size: 12px; }
+td span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 td { background: var(--card); cursor: pointer; overflow-wrap: anywhere; }
 td:hover { outline: 2px solid var(--accent); }
 .lock td { cursor: default; opacity: .6; }

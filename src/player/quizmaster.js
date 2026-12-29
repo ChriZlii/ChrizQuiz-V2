@@ -1,8 +1,8 @@
 /* Quizmaster-Fenster: nur Anzeige und Bedienung. Spielstand und Regeln bleiben im Spiel,
    dieses Fenster liest sie über window.SHOW (extras.js) und schickt Aktionen dorthin zurück. */
 (function(game){
-var w=null,sig='',timer=null;
-function stufenKnoepfe(a){var h=a.art==='hinweise';return'<p><b>'+(h?'Hinweise: '+a.n+' von '+a.max:'Bild: Stufe '+a.n+' von '+a.max)+'</b> '+button('schaerfer',h?'Nächster Hinweis (W)':'Schärfer (W)',null,a.n>=a.max?' disabled':'')+' '+button('unschaerfer',h?'Hinweis zurück (Umschalt+W)':'Unschärfer (Umschalt+W)',null,a.n?'':' disabled')+'</p>'}
+var w=null,sig='',timer=null,cell=null;
+function stufenKnoepfe(a){var h=a.art==='hinweise';return'<span><b>'+(h?'Hinweise: '+a.n+' von '+a.max:'Bild: Stufe '+a.n+' von '+a.max)+'</b> '+button('schaerfer',h?'Nächster Hinweis (W)':'Schärfer (W)',null,a.n>=a.max?' disabled':'')+' '+button('unschaerfer',h?'Hinweis zurück (Umschalt+W)':'Unschärfer (Umschalt+W)',null,a.n?'':' disabled')+'</span>'}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML.replace(/"/g,'&quot;')}
 function join(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1]}
 function button(action,label,i,attrs){return'<button data-a="'+action+'"'+(i==null?'':' data-i="'+i+'"')+(attrs||'')+'>'+label+'</button>'}
@@ -23,14 +23,18 @@ function teamsView(s){
 function questionView(s){
  if(s.menu)return'<h2>Starte im Hauptfenster zuerst das Spiel.</h2>';
  var q=game.question();
- if(!q)return'<h2>Keine Frage offen. Klick unten auf ein Feld.</h2>'+button('roll','🎲 Zufall',null,lock(belegt(s)||(s.rolling?'Läuft schon':s.offen?'':'Alle Fragen gespielt')))+(s.picked?' '+button('openpick','Gewählte Frage öffnen',null,lock(belegt(s))):'');
- return'<h2>'+esc(q.title)+'</h2>'
-  +(s.gate?'<p>'+button('gate','▶ Einblendung wegklicken und starten',null,' class="on"')+'</p>':'')
-  +(s.timer?'<p><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu',null,lock(s.timerNeu?'Der Timer ist unberührt':''))+'</p>':'')
+ return q?'<div id="now"><h2>'+esc(q.title)+'</h2><div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div></div>':'';
+}
+// Hauptknöpfe der Bedienleiste: zur offenen Frage, sonst zur Auswahl der nächsten
+function mainView(s){
+ if(s.menu)return'';
+ if(!game.question())return'<div class="row">'+button('roll','🎲 Zufall',null,lock(belegt(s)||(s.rolling?'Läuft schon':s.offen?'':'Alle Fragen gespielt')))+(s.picked?button('openpick','Gewählte Frage öffnen',null,lock(belegt(s))):'')+'<span>Keine Frage offen. Klick auf ein Feld.</span></div>';
+ return'<div class="row">'
+  +(s.gate?button('gate','▶ Einblendung wegklicken und starten',null,' class="on"'):'')
+  +(s.timer?'<span><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu',null,lock(s.timerNeu?'Der Timer ist unberührt':''))+'</span>':'')
   +(s.auf?stufenKnoepfe(s.auf):'')
-  +s.media.map(function(m,i){return'<p>'+button('media',(m.playing?'⏸ ':'▶ ')+(m.video?'Video':'Ton')+(m.solution?' (Lösung)':' (Frage)'),i)+' '+button('rewind','↺ Von vorn',i)+'</p>'}).join('')
-  +'<div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div>'
-  +'<p>'+button('reveal','Lösung aufdecken (Leertaste)',null,lock(s.shown?'Schon aufgedeckt':''))+' '+button('close','Frage schließen (Esc)')+'</p>';
+  +s.media.map(function(m,i){return'<span>'+button('media',(m.playing?'⏸ ':'▶ ')+(m.video?'Video':'Ton')+(m.solution?' (Lösung)':' (Frage)'),i)+' '+button('rewind','↺ Von vorn',i)+'</span>'}).join('')
+  +button('reveal','Lösung aufdecken (Leertaste)',null,lock(s.shown?'Schon aufgedeckt':''))+button('close','Frage schließen (Esc)')+'</div>';
 }
 function finView(s){
  var f=s.fin;if(!f)return'';
@@ -65,7 +69,7 @@ function toolsView(s){
 }
 function boardView(s){
  var b=game.board(),n=0,zu=belegt(s);
- return'<table'+(zu?' class="lock" title="'+zu+'"':'')+'><tr>'+b.cats.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr>'+b.rows.map(function(r){return'<tr>'+r.map(function(c){return'<td'+(zu?'':' data-a="cell" data-i="'+n+'"')+(n++,'')+' class="'+c.cls+'"><b>'+(c.star?'★ ':'')+esc(c.points)+'</b><br>'+esc(c.text)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+ return'<table'+(zu?' class="lock" title="'+zu+'"':'')+'><tr>'+b.cats.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr>'+b.rows.map(function(r){return'<tr>'+r.map(function(c){return'<td'+(zu?'':' data-a="cell" data-i="'+n+'"')+(n++,'')+' class="'+c.cls+'"><b>'+(c.star?'★ ':'')+esc(c.points)+'</b><span>'+esc(c.text)+'</span></td>'}).join('')+'</tr>'}).join('')+'</table>';
 }
 function draw(){
  if(!w||w.closed){clearInterval(timer);timer=null;return}
@@ -76,11 +80,17 @@ function draw(){
  var s=game.state(),key=JSON.stringify(s);
  if(key!==sig){
   sig=key;
-  var root=w.document.getElementById('root'),html='<div class="teams">'+teamsView(s)+'</div>'+undoView(s)+'<div id="now">'+questionView(s)+'</div>'+finView(s)+tieView(s)+toolsView(s)+boardView(s);
-  if(root.x!==html){root.innerHTML=html;root.x=html}
+  fill('top','<div class="teams">'+teamsView(s)+'</div>'+undoView(s));
+  // eine neu geöffnete Frage steht oben in der Mitte
+  if(s.cell&&s.cell!==cell)d.getElementById('mid').scrollTop=0;
+  cell=s.cell;
+  fill('mid',questionView(s)+finView(s)+tieView(s)+boardView(s));
+  fill('bar',mainView(s)+toolsView(s));
  }
  clock();
 }
+// nur Geändertes ersetzen; die Elemente selbst bleiben, damit die Mitte nicht zurückspringt
+function fill(id,html){var e=w.document.getElementById(id);if(e.x!==html){e.innerHTML=html;e.x=html}}
 function clock(){
  var tm=w.document.getElementById('tm'),t=game.timer();
  if(tm){tm.textContent=t.label;tm.className=t.warn?'late':''}
@@ -95,7 +105,7 @@ open.addEventListener('click',function(e){
  e.stopPropagation();open.blur();
  w=window.open('','quizmaster','width=1000,height=750');
  if(!w){alert('Bitte Pop-ups für diese Seite erlauben.');return}
- var d=w.document;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><title>Quizmaster</title><style>'+GAME.qmCss+'</style><div id="root"></div>');d.close();
+ var d=w.document;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><title>Quizmaster</title><style>'+GAME.qmCss+'</style><div id="root"><div id="top"></div><div id="mid"></div><div id="bar"></div></div>');d.close();
  d.documentElement.dataset.theme=document.documentElement.dataset.theme;
  d.addEventListener('click',function(ev){var x=ev.target.closest('[data-a]');if(x)act(x.getAttribute('data-a'),+x.getAttribute('data-i'))});
  d.addEventListener('input',function(ev){var x=ev.target,k=x.getAttribute('data-f'),i=+x.getAttribute('data-i');if(k==='guess')game.guess(i,x.value);else if(k==='bet')game.bet(i,x.value);else if(k)game.edit(i,k,x.textContent)});

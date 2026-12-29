@@ -46,7 +46,7 @@ Nachträge aus dem Ausprobieren (ebenfalls umgesetzt):
 - Quizmaster-Fenster zeigt mit ✓, was im Spielfenster offen ist, und hat „✖ Schließen“.
 - „Punkte zurück“ steht abseits unter den Teams in eigenem Stil.
 
-### 2. Layout — offen
+### 2. Layout — fertig
 
 - Teams oben und Bedienleiste unten feststehend, dazwischen scrollen Frage und Spielfeld.
 - Schmale Teamkarten, 5 Spalten.
