@@ -81,7 +81,7 @@ Nachträge aus dem Ausprobieren (ebenfalls umgesetzt):
 ## Plan 2026-12-29: eine Bühne, feste Plätze (Pakete 1–5 gebaut, 36 betroffene Tests grün, freigegeben)
 
 Ersetzt die Vorgaben „Teams oben“ und „Spielfeld immer voll sichtbar“: Bei offener Frage ersetzt die Frage das Feld.
-Nachtrag: „Lösung aufdecken“ und „Frage schließen“ stehen auf der Bühne direkt unter der Frage, nicht in der unteren Leiste (dort gilt auch der Doppelklick-Schutz).
+„Lösung aufdecken“ und „Frage schließen“ stehen auf der Bühne direkt unter der Frage (dort gilt der Doppelklick-Schutz). Die Paketliste unten beschreibt den ersten Stand.
 Kein Menü „Spiel“: Alles bleibt sichtbar.
 
 ### Zielbild
@@ -89,17 +89,18 @@ Kein Menü „Spiel“: Alles bleibt sichtbar.
 ```
 Keine Frage offen                     Frage offen
 ┌ Doppelt · Spielende · Überrasch. ┐  ┌ Doppelt · Spielende · Überrasch. ┐  Spielleiste
-│                                  │  │ Kategorie für 200                │
+│                                  │  │ (Einblendung) Kategorie für 200  │
 │            Spielfeld             │  │ Frage           │ Lösung         │  Bühne (scrollt)
+│                                  │  │ [Lösung] [Schließen]             │
 │                                  │  │ Timer · Medien · Hinweise/Bild   │
 ├ Teams: Name · Punkte · [+][−]    ┤  ├ Teams: Name · Punkte · [+][−]    ┤  Teams
-├ [Zufall] [Gewählte]   [↶ Zurück] ┤  ├ [Lösung] [Schließen]  [↶ Zurück] ┤  Hauptknöpfe
+├ [Zufall] [Gewählte]   [↶ Zurück] ┤  ├                       [↶ Zurück] ┤  Hauptknöpfe
 └──────────────────────────────────┘  └──────────────────────────────────┘
 ```
 
 ### Architektur
 
-- Geändert werden nur `quizmaster.js`, `quizmaster.css` und `test/test.js`. `window.SHOW` (extras.js) bleibt: keine neuen Zustände, keine neuen Aktionen, keine Regeln im Quizmaster-Fenster.
+- `window.SHOW` (extras.js) liefert dem Fenster Zustand und Aktionen (Einblendungen: `einblendung`, `msgzu`); im Quizmaster-Fenster liegen keine Regeln.
 - Vier feste Behälter, je eine Funktion, die nur aus dem Zustand HTML baut: `#top` (Spielleiste), `#mid` (Bühne), `#teams`, `#bar` (Hauptknöpfe).
 - Die Bühne zeigt genau eines: Menü-Hinweis, Frage, Finale, Stichfrage oder Spielfeld (mit Gleichstand-Angebot darüber).
 - Die Bühne hat zwei Unterbehälter: Inhalt und Fragesteuerung. So baut ein Klick auf Timer oder Medien die Fragebilder nicht neu auf (`fill` ersetzt nur Geändertes).

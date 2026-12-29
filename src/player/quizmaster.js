@@ -34,7 +34,7 @@ function stageView(s){
 }
 // Steuerung der offenen Frage; eigener Behälter, damit Timer und Medien die Fragebilder nicht neu aufbauen
 function ctlView(s){
- if(s.menu||!game.question())return'';
+ if(s.menu||!s.cell)return'';
  return'<div id="haupt" class="row">'+button('reveal','Lösung aufdecken (Leertaste)',null,lock(s.shown?'Schon aufgedeckt':''))+button('close','Frage schließen (Esc)')+'</div><div class="row">'
   +(s.timer?'<span><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu',null,lock(s.timerNeu?'Der Timer ist unberührt':''))+'</span>':'')
   +(s.auf?stufenKnoepfe(s.auf):'')
@@ -42,8 +42,7 @@ function ctlView(s){
 }
 // Hauptknöpfe zur Auswahl der nächsten Frage; die zur offenen stehen auf der Bühne
 function mainView(s){
- if(s.menu)return'';
- if(game.question())return'';
+ if(s.menu||s.cell)return'';
  return button('roll','🎲 Zufall',null,lock(belegt(s)||(s.rolling?'Läuft schon':s.offen?'':'Alle Fragen gespielt')))+(s.picked?button('openpick','Gewählte Frage öffnen',null,lock(belegt(s))):'')+'<span>Keine Frage offen. Klick auf ein Feld.</span>';
 }
 function finView(s){

@@ -427,7 +427,7 @@ function ansicht(){var p=document.querySelector('.x-panel');return p?(p.id==='x-
 // die Tafel, die gerade das Spielfenster verdeckt, für das Quizmaster-Fenster
 function einblendung(){
  var m=document.getElementById('x-gate')||document.querySelector('.x-msg,#dbl-msg');
- if(!m)return document.getElementById('x-intro')?{title:'Überraschungs-Tafel',text:'',art:'zu'}:null;
+ if(!m)return document.getElementById('x-intro')?{title:'Überraschungs-Tafel',text:'',art:'msgzu'}:null;
  var n=m.firstChild.childNodes;return{title:n[0].textContent,text:n[1]?n[1].textContent:'',art:gate?'gate':'msgzu'};
 }
 function activeCell(){return modal.is_open?document.querySelector('.active-question'):null}
@@ -465,7 +465,7 @@ function board(){
 }
 function action(a,i){
  if(gate&&(a==='gate'||a==='reveal'||a==='close')){gateClose(a!=='close');if(a!=='close')return}
- if(a==='msgzu'){$$('.x-msg,#dbl-msg').forEach(function(m){m.remove()});return}
+ if(a==='msgzu'){$$('.x-msg:not(#x-gate),#dbl-msg,#x-intro').forEach(function(m){m.remove()});return}
  if(xdo(a,i))return;
  if(a==='reveal'&&modal.is_open)modal.reveal();
  else if(a==='close'&&modal.is_open)modal.hide();

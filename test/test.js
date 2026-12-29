@@ -360,6 +360,10 @@ function parallel(n) {
     assert.strictEqual(await ein(), '');
     await qm('[data-a=xshow]'); assert.match(await ein(), /Überraschungs-Tafel/);
     await qm('#ein button'); assert.deepStrictEqual([await ein(), await js(`!!document.getElementById('x-intro')`)], ['', false]);
+    /* Wegklicken darf die Einblendung mit Sperre nie mitnehmen */
+    await js(`document.body.insertAdjacentHTML('beforeend','<div id="x-gate" class="x-msg"><div><div>t</div></div></div>'); SHOW.action('msgzu')`);
+    assert.strictEqual(await js(`!!document.getElementById('x-gate')`), true);
+    await js(`document.getElementById('x-gate').remove()`);
     await openCell('cell-2-0'); await sleep(400);
     assert.match((await stand()).join(), /^,.*noch verdeckt/);
     await qm('[data-a=reveal]'); assert.match((await stand()).join(), /^auf,.*wird im Spielfenster gezeigt/);
