@@ -32,6 +32,12 @@ a { color: inherit; }
 .team .name { overflow: hidden; white-space: nowrap; font-weight: bold; font-size: 18px; border-bottom: 2px solid var(--card-line); margin-bottom: 4px; }
 .team .points { font-weight: bold; font-size: 20px; color: var(--points); }
 .pm { display: flex; gap: 6px; }
+.team { position: relative; }
+.team.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+/* Tastenmarken */
+.team::before, button[data-k]::after { content: attr(data-k); font: 11px var(--font); color: var(--muted); border: 1px solid var(--card-line); border-radius: 4px; padding: 0 3px; }
+.team::before { position: absolute; top: 2px; left: 2px; }
+button[data-k]::after { margin-left: 4px; vertical-align: middle; }
 .undo { text-align: right; margin: 6px 0; }
 .undo button { font-size: 12px; padding: 3px 10px; background: none; color: var(--bad); border: 2px dashed var(--bad); }
 .pm button { flex: 1; font: bold 20px/30px var(--font); padding: 0 6px; user-select: none; }

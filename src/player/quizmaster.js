@@ -1,7 +1,7 @@
 /* Quizmaster-Fenster: nur Anzeige und Bedienung. Spielstand und Regeln bleiben im Spiel,
    dieses Fenster liest sie über window.SHOW (extras.js) und schickt Aktionen dorthin zurück. */
 (function(game){
-var w=null,sig='',timer=null,cell=null;
+var w=null,sig='',timer=null,cell=null,sel=0;
 function stufenKnoepfe(a){var h=a.art==='hinweise';return'<span><b>'+(h?'Hinweise: '+a.n+' von '+a.max:'Bild: Stufe '+a.n+' von '+a.max)+'</b> '+button('schaerfer',h?'Nächster Hinweis (W)':'Schärfer (W)',null,a.n>=a.max?' disabled':'')+' '+button('unschaerfer',h?'Hinweis zurück (Umschalt+W)':'Unschärfer (Umschalt+W)',null,a.n?'':' disabled')+'</span>'}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML.replace(/"/g,'&quot;')}
 function join(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1]}
@@ -14,10 +14,10 @@ function belegt(s){return s.fin?'Das Finale läuft':s.tie?'Die Stichfrage läuft
 function teamsView(s){
  var x=s.x,zu=lock(s.fin?'Das Finale läuft':s.tie?'Die Stichfrage läuft':s.cell?'':'Keine Frage offen');
  return s.teams.map(function(t,i){
-  var joker='';
+  var joker='',an=sel===i+1,taste=function(k){return an?' data-k="'+k+'"':''};
   if(x.steal)joker=x.thief>=0&&x.thief!==i&&!(parseInt(t.points,10)>0)?'<div class="joker">keine Punkte</div>':'<div class="joker">'+button('steal',x.thief<0?'klaut':x.thief===i?'klaut ✓':'beklauen',i,x.thief===i?' class="on"':'')+'</div>';
   var field=function(f){return'<div class="'+f+'" contenteditable="true" data-f="'+f+'" data-i="'+i+'">'+esc(t[f])+'</div>'};
-  return'<div class="team">'+field('name')+field('points')+'<div class="pm">'+button('plus','+'+s.values[0],i,' class="plus"'+zu)+button('minus','−'+s.values[1],i,' class="minus"'+zu)+'</div>'+joker+(s.wahl?'<div class="joker">'+button('fifty',t.fifty?'50:50 benutzt':'50:50',i,lock(t.fifty?'Schon benutzt':s.halb?'Schon halbiert':s.gate?'Erst die Einblendung wegklicken':''))+'</div>':'')+'</div>';
+  return'<div class="team'+(an?' sel':'')+'" data-k="'+(i+1)+'">'+field('name')+field('points')+'<div class="pm">'+button('plus','+'+s.values[0],i,' class="plus"'+taste('↑')+zu)+button('minus','−'+s.values[1],i,' class="minus"'+taste('↓')+zu)+'</div>'+joker+(s.wahl?'<div class="joker">'+button('fifty',t.fifty?'50:50 benutzt':'50:50',i,lock(t.fifty?'Schon benutzt':s.halb?'Schon halbiert':s.gate?'Erst die Einblendung wegklicken':''))+'</div>':'')+'</div>';
  }).join('');
 }
 function questionView(s){
@@ -56,7 +56,7 @@ function tieView(s){
 // Umschalter für das, was im Spielfenster zu sehen ist: der aktive trägt ✓
 function sicht(s,a,label,grund){var an=s.ansicht===a;return button(a,(an?'✓ ':'')+label,null,(an?' class="on" aria-pressed="true"':'')+lock(an?'':grund))}
 // abseits der übrigen Knöpfe, damit er nicht versehentlich gedrückt wird
-function undoView(s){return s.menu?'':'<div class="undo">'+button('undo','↶ Punkte zurück'+(s.zurueck?' ('+esc(s.zurueck)+')':''),null,lock(s.zurueck?'':'Noch keine Punkte vergeben'))+'</div>'}
+function undoView(s){return s.menu?'':'<div class="undo">'+button('undo','↶ Punkte zurück'+(s.zurueck?' ('+esc(s.zurueck)+')':''),null,' data-k="Z"'+lock(s.zurueck?'':'Noch keine Punkte vergeben'))+'</div>'}
 function toolsView(s){
  if(s.menu)return'';
  var x=s.x,d=s.dbl;
@@ -78,7 +78,7 @@ function draw(){
  var d=w.document,f=d.activeElement;
  // nicht neu aufbauen, solange ein Knopf gedrückt ist oder im Feld getippt wird: sonst ginge der Klick bzw. die Eingabe verloren
  if(d.querySelector('[data-a]:active')||(f&&f.getAttribute('data-f')&&d.hasFocus()))return;
- var s=game.state(),key=JSON.stringify(s);
+ var s=game.state(),key=sel+JSON.stringify(s);
  if(key!==sig){
   sig=key;
   fill('top','<div class="teams">'+teamsView(s)+'</div>'+undoView(s));
@@ -99,6 +99,20 @@ function clock(){
 function redraw(){sig='';setTimeout(draw,30)}
 function act(a,i){game.action(a,i);setTimeout(draw,60);if(a==='tsolve')w.focus()}
 
+// Tasten drücken die Knöpfe, so gelten deren Sperren auch hier; Teamwahl wie im Spielfenster (10 = „1“, dann „0“)
+function tasten(ev){
+ if(ev.target.getAttribute('data-f')){if(ev.key==='Enter'){ev.preventDefault();ev.target.blur()}return}
+ if(ev.ctrlKey||ev.altKey||ev.metaKey)return;
+ var k=ev.key.toLowerCase(),d=w.document,press=function(q){var b=d.querySelector(q);if(b)b.click()};
+ if(/^[0-9]$/.test(k)){var n=game.state().teams.length,z=sel*10+ +k;if(z>n)z=+k;sel=z<=n?z:0;draw()}
+ else if(sel&&(k==='arrowup'||k==='arrowdown')){ev.preventDefault();press('.team.sel .'+(k==='arrowup'?'plus':'minus'))}
+ else if(k==='escape'){if(sel){sel=0;draw()}else press('[data-a=close]')}
+ else if(k===' '){ev.preventDefault();press('[data-a=reveal]')}
+ else if(k==='t')press('[data-a=tstart]');
+ else if(k==='z')press('[data-a=undo]');
+ else if(k==='w'&&!ev.repeat)press(ev.shiftKey?'[data-a=unschaerfer]':'[data-a=schaerfer]');
+}
+
 var open=document.createElement('button');
 open.id='qm-open';open.className='side-btn';open.textContent='Quizmaster';
 document.body.appendChild(open);
@@ -108,11 +122,11 @@ open.addEventListener('click',function(e){
  if(!w){alert('Bitte Pop-ups für diese Seite erlauben.');return}
  var d=w.document;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><title>Quizmaster</title><style>'+GAME.qmCss+'</style><div id="root"><div id="top"></div><div id="mid"></div><div id="bar"></div></div>');d.close();
  d.documentElement.dataset.theme=document.documentElement.dataset.theme;
- d.addEventListener('click',function(ev){var x=ev.target.closest('[data-a]');if(x)act(x.getAttribute('data-a'),+x.getAttribute('data-i'))});
+ d.addEventListener('click',function(ev){if(sel&&!ev.target.closest('.team.sel')){sel=0;redraw()}var x=ev.target.closest('[data-a]');if(x)act(x.getAttribute('data-a'),+x.getAttribute('data-i'))});
  d.addEventListener('input',function(ev){var x=ev.target,k=x.getAttribute('data-f'),i=+x.getAttribute('data-i');if(k==='guess')game.guess(i,x.value);else if(k==='bet')game.bet(i,x.value);else if(k)game.edit(i,k,x.textContent)});
  d.addEventListener('focusin',function(ev){if(ev.target.getAttribute('data-f')==='points')game.snap()});
  d.addEventListener('focusout',redraw);
- d.addEventListener('keydown',function(ev){if(ev.target.getAttribute('data-f')){if(ev.key==='Enter'){ev.preventDefault();ev.target.blur()}return}if(ev.key==='t'||ev.key==='T')act('tstart');else if(ev.key===' '){ev.preventDefault();act('reveal')}else if(ev.key==='Escape')act('close');else if((ev.key==='w'||ev.key==='W')&&!ev.repeat)act(ev.shiftKey?'unschaerfer':'schaerfer')});
+ d.addEventListener('keydown',tasten);
  sig='';clearInterval(timer);timer=setInterval(draw,100);draw();if(window.bxWatch)bxWatch(d);
 });
 // solange das Fenster offen ist, braucht das übertragene Spiel keine Bedienknöpfe

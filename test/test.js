@@ -559,6 +559,23 @@ function parallel(n) {
     await qm('[data-a=undo]'); assert.strictEqual((await q('[data-a=undo]')).trim(), 'Punkte zurück'); /* ↶ ist ein Symbol */
   });
 
+  await test('Quizmaster: Tasten wählen das Team, geben Punkte und nehmen sie zurück', async () => {
+    await party();
+    const taste = key => js(`(()=>{const d=${QM};d.body.dispatchEvent(new d.defaultView.KeyboardEvent('keydown',{key:'${key}',bubbles:true}))})()`).then(() => sleep(200));
+    const punkte = () => js(`[...${QM}.querySelectorAll('.teams .points')].map(e=>+e.textContent).join()`);
+    const gewaehlt = () => js(`[...${QM}.querySelectorAll('.team')].findIndex(t=>t.classList.contains('sel'))`);
+    await taste('2'); assert.strictEqual(await gewaehlt(), 1);
+    await taste('ArrowUp'); assert.strictEqual(await punkte(), '0,0,0'); // ohne Frage gesperrt
+    await openCell('cell-2-0'); await sleep(400);
+    await taste('2'); await taste('ArrowUp'); assert.strictEqual(await punkte(), '0,300,0');
+    assert.strictEqual(await gewaehlt(), 1); // wie im Spielfenster: das Team bleibt gewählt
+    await taste('3'); await taste('ArrowDown'); assert.strictEqual(await punkte(), '0,300,-150');
+    await taste('z'); assert.strictEqual(await punkte(), '0,300,0');
+    await taste('1'); await taste('Escape'); assert.strictEqual(await gewaehlt(), -1);
+    assert.ok(await js(`!!${QM}.getElementById('now')`)); // erst die Auswahl aufheben, dann die Frage
+    await taste('Escape'); assert.ok(await js(`!${QM}.getElementById('now')`));
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);

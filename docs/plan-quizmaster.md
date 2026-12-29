@@ -59,11 +59,12 @@ Nachträge aus dem Ausprobieren (ebenfalls umgesetzt):
 - Spielende (Siegerehrung, Rückblick, Statistik, Finale) als eigene Gruppe.
 - „Punkte zurück“ nennt, was es zurücknimmt (z. B. „Spieler 1 +300“).
 
-### 4. Tasten — offen
+### 4. Tasten — fertig
 
 - Wie im Spielfenster: Zahl wählt das Team (10 = „1“, dann „0“), ↑/↓ gibt oder zieht Punkte.
 - Neu: Z = Punkte zurück. T, Leertaste, Esc, W bleiben.
 - Tasten lösen die Knöpfe aus, dadurch gelten die Sperren automatisch.
+- Wie im Spielfenster bleibt das Team nach den Punkten gewählt; Esc oder ein Klick daneben hebt die Wahl auf.
 - Kleine Tastenmarken auf den Knöpfen.
 
 ### 5. Überraschung auf dem Spielfeld benennen — offen
