@@ -544,6 +544,21 @@ function parallel(n) {
     await qm('[data-a=tie]'); await alle([P, '[data-a=fin]', '[data-a=roll]'], true);
   });
 
+  await test('Quizmaster: Schalter, Leiste, Spielende als Gruppe, Zurück nennt die Punkte', async () => {
+    await party(`data.dbl=2; data.fin={k:'K',q:'F?',a:'A'};`);
+    const q = sel => js(`${QM}.querySelector('${sel}').textContent`);
+    const alle = sel => js(`[...${QM}.querySelectorAll('${sel}')].map(b=>b.dataset.a).join()`);
+    const schalter = () => js(`${QM}.querySelector('[data-a=xon]').getAttribute('aria-checked')`);
+    assert.strictEqual(await alle('#dbl .seg button'), 'dblauto,dblon,dbloff');
+    assert.strictEqual(await alle('#ende button'), 'win,recap,stats,fin');
+    assert.strictEqual(await schalter(), 'true'); await qm('[data-a=xon]'); assert.strictEqual(await schalter(), 'false');
+    await openCell('cell-2-0'); await sleep(400);
+    await qm('.teams [data-a=plus][data-i="0"]'); assert.match(await q('[data-a=undo]'), /Spieler 1 \+300/);
+    await qm('.teams [data-a=minus][data-i="1"]'); assert.match(await q('[data-a=undo]'), /Spieler 2 −150/);
+    await qm('[data-a=undo]'); assert.match(await q('[data-a=undo]'), /Spieler 1 \+300/);
+    await qm('[data-a=undo]'); assert.strictEqual((await q('[data-a=undo]')).trim(), 'Punkte zurück'); /* ↶ ist ein Symbol */
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);

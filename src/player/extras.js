@@ -152,7 +152,11 @@ var nam=function(t){return t.querySelector('.name').textContent.trim()};
 function setP(t,v){showDelta(t,v-num(t));var p=t.querySelector('.points');p.textContent=v;p.dispatchEvent(new Event('input',{bubbles:true}))}
 // Handkorrektur im Quizmaster-Fenster: Stand davor merken
 function snap(){note('hand')}
-function undo(){while(protokoll.length){var v=protokoll.pop().vor,t=teams();if(t.some(function(y,i){return i<v.length&&num(y)!==v[i]})){t.forEach(function(y,i){if(i<v.length)setP(y,v[i])});break}}bump()}
+// letzter Protokolleintrag, dessen Stand vom jetzigen abweicht
+function letzte(){var t=teams(),k=protokoll.length;while(k--){var v=protokoll[k].vor;if(t.some(function(y,i){return i<v.length&&num(y)!==v[i]}))break}return k}
+function undo(){var k=letzte();if(k>=0){var v=protokoll[k].vor;teams().forEach(function(y,i){if(i<v.length)setP(y,v[i])})}protokoll.length=Math.max(k,0);bump()}
+// was "Punkte zurück" zurücknimmt, z. B. "Spieler 1 +300"
+function zurueck(){var k=letzte();if(k<0)return'';var v=protokoll[k].vor;return teams().map(function(y,i){var d=i<v.length?num(y)-v[i]:0;return d?nam(y)+' '+(d>0?'+':'−')+Math.abs(d):''}).filter(Boolean).join(', ')}
 function later(f,ms){setTimeout(f,ms)}
 function good(){tone(660,.15,.3);later(function(){tone(990,.3,.3)},120)}
 function bad(){tone(180,.45,.35,'sawtooth')}
@@ -423,7 +427,7 @@ function state(){
  var menu=inMenu(),list=menu?[]:teams(),act=activeCell();
  return{menu:menu,cell:act&&act.id,shown:solutionShown(),gate:!!gate,ver:ver,timer:!!(act&&total),running:running,rolling:!!roller,picked:!!picked,
   values:[pointsFor(false),pointsFor(true)],
-  ansicht:ansicht(),punkte:protokoll.length>0,gespielt:!menu&&played(),offen:!menu&&openCells().length>0,timerNeu:!running&&left===total*1000,
+  ansicht:ansicht(),punkte:protokoll.length>0,zurueck:menu?'':zurueck(),gespielt:!menu&&played(),offen:!menu&&openCells().length>0,timerNeu:!running&&left===total*1000,
   auf:stufenFeld()&&!solutionShown()?{art:stufenFeld().getAttribute('data-art'),n:stufe(stufenFeld()),max:STUFEN}:null,
   wahl:!!wahlFeld(),halb:halbiert(),
   media:medien().map(function(m){return{video:m.tagName==='VIDEO',solution:!!m.closest('.question'),playing:!m.paused&&!m.ended}}),

@@ -56,16 +56,17 @@ function tieView(s){
 // Umschalter für das, was im Spielfenster zu sehen ist: der aktive trägt ✓
 function sicht(s,a,label,grund){var an=s.ansicht===a;return button(a,(an?'✓ ':'')+label,null,(an?' class="on" aria-pressed="true"':'')+lock(an?'':grund))}
 // abseits der übrigen Knöpfe, damit er nicht versehentlich gedrückt wird
-function undoView(s){return s.menu?'':'<div class="undo">'+button('undo','↶ Punkte zurück',null,lock(s.punkte?'':'Noch keine Punkte vergeben'))+'</div>'}
+function undoView(s){return s.menu?'':'<div class="undo">'+button('undo','↶ Punkte zurück'+(s.zurueck?' ('+esc(s.zurueck)+')':''),null,lock(s.zurueck?'':'Noch keine Punkte vergeben'))+'</div>'}
 function toolsView(s){
  if(s.menu)return'';
  var x=s.x,d=s.dbl;
- var dbl='<p id="dbl"><b>✖2 Doppelte Punkte:</b> '+[['auto','Automatik (letzte '+d.n+')'],['on','Immer an'],['off','Aus']].map(function(m){return button('dbl'+m[0],m[1],null,(d.mode===m[0]?' class="on"':'')+lock(m[0]==='auto'&&!d.n?'In diesem Quiz nicht vorgesehen':''))}).join(' ')+' '+d.text+'</p>';
+ var dbl='<p id="dbl"><b>✖2 Doppelte Punkte:</b> <span class="seg">'+[['auto','Automatik (letzte '+d.n+')'],['on','Immer an'],['off','Aus']].map(function(m){return button('dbl'+m[0],m[1],null,(d.mode===m[0]?' class="on"':'')+lock(m[0]==='auto'&&!d.n?'In diesem Quiz nicht vorgesehen':''))}).join('')+'</span> '+d.text+'</p>';
  var steal='';
  if(x.steal)steal=' <b>'+(!s.teams.some(function(t,i){return i!==x.thief&&parseInt(t.points,10)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':x.thief>=0?'Bei wem wird geklaut?':'Wer darf bis zu '+x.amount+' Punkte klauen?')+'</b> '+button('nosteal','Niemand klaut');
  var frage=s.cell?'Eine Frage ist offen':'';
- var ansicht='<p id="ansicht"><b>Im Spielfenster:</b> '+sicht(s,'win','🏆 Siegerehrung',frage)+' '+sicht(s,'recap','📋 Rückblick',frage||(s.gespielt?'':'Noch nichts gespielt'))+' '+sicht(s,'stats','📊 Statistik',frage||(s.punkte?'':'Noch keine Punkte vergeben'))+' '+sicht(s,'xshow','🎁 Überraschungen zeigen',x.on?'':'Überraschungen sind aus')+' '+button('zu','✖ Schließen',null,lock(s.ansicht?'':'Es ist nichts geöffnet'))+'</p>';
- return dbl+ansicht+'<p>'+(s.hatFin&&!s.fin?button('fin','🏁 Finale',null,lock(belegt(s)))+' ':'')+button('xon','🎁 Überraschungen: '+(x.on?'an':'aus'))+steal+'</p>';
+ var ende='<span class="grp" id="ende"><b>Spielende:</b>'+sicht(s,'win','🏆 Siegerehrung',frage)+sicht(s,'recap','📋 Rückblick',frage||(s.gespielt?'':'Noch nichts gespielt'))+sicht(s,'stats','📊 Statistik',frage||(s.punkte?'':'Noch keine Punkte vergeben'))+(s.hatFin&&!s.fin?button('fin','🏁 Finale',null,lock(belegt(s))):'')+'</span>';
+ var ueber='<span class="grp">'+button('xon','🎁 Überraschungen',null,' class="switch" role="switch" aria-checked="'+x.on+'"')+sicht(s,'xshow','Zeigen',x.on?'':'Überraschungen sind aus')+'</span>';
+ return dbl+'<p id="ansicht" class="row">'+ende+ueber+button('zu','✖ Schließen',null,lock(s.ansicht?'':'Es ist nichts geöffnet'))+'</p>'+(steal?'<p>'+steal+'</p>':'');
 }
 function boardView(s){
  var b=game.board(),n=0,zu=belegt(s);

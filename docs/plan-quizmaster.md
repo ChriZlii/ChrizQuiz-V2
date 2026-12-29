@@ -52,7 +52,7 @@ Nachträge aus dem Ausprobieren (ebenfalls umgesetzt):
 - Schmale Teamkarten, 5 Spalten.
 - Spielfeld kompakt: Punkte und höchstens zwei Zeilen Lösung.
 
-### 3. Zustände sichtbar machen — offen
+### 3. Zustände sichtbar machen — fertig
 
 - Ein/Aus als Schiebeschalter (Überraschungen).
 - „Doppelte Punkte“ als zusammenhängende Leiste.
@@ -65,6 +65,13 @@ Nachträge aus dem Ausprobieren (ebenfalls umgesetzt):
 - Neu: Z = Punkte zurück. T, Leertaste, Esc, W bleiben.
 - Tasten lösen die Knöpfe aus, dadurch gelten die Sperren automatisch.
 - Kleine Tastenmarken auf den Knöpfen.
+
+### 5. Überraschung auf dem Spielfeld benennen — offen
+
+- Im Quizmaster-Fenster steht auf Feldern mit Stern neben ★ der Name der Überraschung: „★ Klauen“, „★ Robin Hood“, „★ Duell“, „★ Doppelt“.
+- Ohne Hover sichtbar; der Tooltip erklärt in einem Satz, was passiert.
+- Schon ausgelöste oder abgeschaltete Überraschungen: kein Stern, kein Name (wie bisher).
+- Das Spielfenster bleibt unverändert.
 
 ## Für später vorgemerkt (nicht freigegeben)
 

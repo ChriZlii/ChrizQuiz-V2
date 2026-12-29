@@ -10,6 +10,13 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 15px var(--font
 button { font: 14px var(--font); padding: 6px 12px; cursor: pointer; background: var(--card); color: var(--fg); border: 2px solid var(--card-line); border-radius: 8px; }
 button:disabled { opacity: .4; cursor: default; }
 button.on { background: var(--hl-bg); color: var(--hl-fg); font-weight: bold; }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; margin-left: -2px; }
+.seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 8px 8px 0; }
+.grp { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 6px; border: 1px solid var(--card-line); border-radius: 10px; }
+.switch::before { content: ""; display: inline-block; width: 30px; height: 16px; margin-right: 8px; vertical-align: -3px; border-radius: 8px; background: radial-gradient(circle at 8px 8px, #fff 6px, transparent 7px) var(--muted); }
+.switch[aria-checked="true"]::before { background: radial-gradient(circle at 22px 8px, #fff 6px, transparent 7px) var(--good); }
 #now { background: var(--card); border: 3px solid var(--accent); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
 #now h2 { margin: 0 0 8px; font-size: 18px; }
 #tm { font-size: 30px; margin-right: 10px; vertical-align: middle; }
