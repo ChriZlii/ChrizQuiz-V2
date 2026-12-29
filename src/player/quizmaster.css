@@ -1,10 +1,17 @@
 /* Quizmaster-Fenster; die Farben je Design stehen in theme.css. */
-/* Teams oben und Bedienleiste unten stehen fest, nur die Mitte scrollt */
+/* Spielleiste, Teams und Hauptknöpfe stehen fest, nur die Bühne scrollt */
 #root { display: flex; flex-direction: column; height: 100vh; }
-#top { padding: 8px 8px 0; }
-#mid { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; }
-#bar { padding: 8px; border-top: 2px solid var(--card-line); }
-#bar p { margin: 6px 0 0; }
+#top { padding: 8px; border-bottom: 2px solid var(--card-line); }
+#top p { margin: 0; }
+#top p + p { margin-top: 6px; }
+#mid { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
+#teams { padding: 8px 8px 0; border-top: 2px solid var(--card-line); }
+#teams p { margin: 0 0 6px; }
+#bar { display: flex; gap: 6px; align-items: center; padding: 8px; min-height: 52px; }
+#bar > button, #haupt button { flex: none; width: 200px; height: 52px; font-size: 16px; }
+/* bleibt auch unter einer hohen Frage sichtbar */
+#ctl { position: sticky; bottom: -8px; background: var(--bg); padding-bottom: 8px; }
+#haupt { margin-bottom: 6px; }
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px var(--font); }
 button { font: 14px var(--font); padding: 6px 12px; cursor: pointer; background: var(--card); color: var(--fg); border: 2px solid var(--card-line); border-radius: 8px; }
@@ -18,6 +25,16 @@ button.on { background: var(--hl-bg); color: var(--hl-fg); font-weight: bold; }
 .switch::before { content: ""; display: inline-block; width: 30px; height: 16px; margin-right: 8px; vertical-align: -3px; border-radius: 8px; background: radial-gradient(circle at 8px 8px, #fff 6px, transparent 7px) var(--muted); }
 .switch[aria-checked="true"]::before { background: radial-gradient(circle at 22px 8px, #fff 6px, transparent 7px) var(--good); }
 #now { background: var(--card); border: 3px solid var(--accent); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+#now.auf { border: 8px solid var(--good); }
+#now .stand { margin: 0 0 8px; padding: 4px 8px; border-radius: 6px; font-weight: bold; border: 2px dashed var(--accent); }
+#now.auf .stand { background: var(--good); border: 2px solid var(--good); color: var(--ov-bg); }
+/* bleibt beim Scrollen sichtbar, damit die Einblendung nicht untergeht */
+#note { position: sticky; top: -8px; z-index: 1; }
+#ein { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--hl-bg); color: var(--hl-fg); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; animation: ein 1s ease-in-out 3; }
+#ein small, #ein b { display: block; }
+#ein b { font-size: 20px; }
+#ein button { flex: none; }
+@keyframes ein { 50% { box-shadow: 0 0 0 5px var(--accent); } }
 #now h2 { margin: 0 0 8px; font-size: 18px; }
 #tm { font-size: 30px; margin-right: 10px; vertical-align: middle; }
 #tm.late { color: var(--warn); }
@@ -38,7 +55,7 @@ a { color: inherit; }
 .team::before, button[data-k]::after { content: attr(data-k); font: 11px var(--font); color: var(--muted); border: 1px solid var(--card-line); border-radius: 4px; padding: 0 3px; }
 .team::before { position: absolute; top: 2px; left: 2px; }
 button[data-k]::after { margin-left: 4px; vertical-align: middle; }
-.undo { text-align: right; margin: 6px 0; }
+.undo { margin-left: auto; min-width: 0; text-align: right; }
 .undo button { font-size: 12px; padding: 3px 10px; background: none; color: var(--bad); border: 2px dashed var(--bad); }
 .pm button { flex: 1; font: bold 20px/30px var(--font); padding: 0 6px; user-select: none; }
 .pm .plus { color: var(--good); }

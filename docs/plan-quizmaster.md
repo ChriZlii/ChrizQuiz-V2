@@ -77,3 +77,56 @@ Nachträge aus dem Ausprobieren (ebenfalls umgesetzt):
 ## Für später vorgemerkt (nicht freigegeben)
 
 - Hinweis-System mit jeder Frageart kombinierbar.
+
+## Plan 2026-12-29: eine Bühne, feste Plätze (Pakete 1–5 gebaut, 36 betroffene Tests grün, freigegeben)
+
+Ersetzt die Vorgaben „Teams oben“ und „Spielfeld immer voll sichtbar“: Bei offener Frage ersetzt die Frage das Feld.
+Nachtrag: „Lösung aufdecken“ und „Frage schließen“ stehen auf der Bühne direkt unter der Frage, nicht in der unteren Leiste (dort gilt auch der Doppelklick-Schutz).
+Kein Menü „Spiel“: Alles bleibt sichtbar.
+
+### Zielbild
+
+```
+Keine Frage offen                     Frage offen
+┌ Doppelt · Spielende · Überrasch. ┐  ┌ Doppelt · Spielende · Überrasch. ┐  Spielleiste
+│                                  │  │ Kategorie für 200                │
+│            Spielfeld             │  │ Frage           │ Lösung         │  Bühne (scrollt)
+│                                  │  │ Timer · Medien · Hinweise/Bild   │
+├ Teams: Name · Punkte · [+][−]    ┤  ├ Teams: Name · Punkte · [+][−]    ┤  Teams
+├ [Zufall] [Gewählte]   [↶ Zurück] ┤  ├ [Lösung] [Schließen]  [↶ Zurück] ┤  Hauptknöpfe
+└──────────────────────────────────┘  └──────────────────────────────────┘
+```
+
+### Architektur
+
+- Geändert werden nur `quizmaster.js`, `quizmaster.css` und `test/test.js`. `window.SHOW` (extras.js) bleibt: keine neuen Zustände, keine neuen Aktionen, keine Regeln im Quizmaster-Fenster.
+- Vier feste Behälter, je eine Funktion, die nur aus dem Zustand HTML baut: `#top` (Spielleiste), `#mid` (Bühne), `#teams`, `#bar` (Hauptknöpfe).
+- Die Bühne zeigt genau eines: Menü-Hinweis, Frage, Finale, Stichfrage oder Spielfeld (mit Gleichstand-Angebot darüber).
+- Die Bühne hat zwei Unterbehälter: Inhalt und Fragesteuerung. So baut ein Klick auf Timer oder Medien die Fragebilder nicht neu auf (`fill` ersetzt nur Geändertes).
+- Knöpfe hängen weiter über `data-a` an einem Klick-Handler, Tasten drücken die Knöpfe. Verschieben ändert deshalb weder Sperren noch Tasten.
+- Keine neuen Dateien oder Abhängigkeiten.
+
+### Arbeitspakete
+
+Jedes Paket lässt die Ansicht vollständig bedienbar und ist ein eigener Commit nach Freigabe.
+Je Paket: Test anpassen oder neu, `node build.js` (ändert auch `dist/editor.html`), `node test/test.js Quizmaster`.
+Nacheinander bauen, da alle dieselben Dateien ändern. Alle Tests nur vor einem Push.
+
+| Nr. | Paket | Inhalt | Fertig, wenn | braucht |
+|---|---|---|---|---|
+| 1 | Spielleiste oben | Doppelt, Spielende, Überraschungen, „✖ Schließen“ von unten nach `#top` | unten steht nur noch die Fragesteuerung; alle Knöpfe wirken wie bisher | – |
+| 2 | Teams unten | eigener Behälter `#teams` über `#bar`; Klauen-Zeile direkt bei den Teams; „Punkte zurück“ rechts in `#bar` | 10 Teams in zwei Reihen, ohne Scrollen erreichbar | 1 |
+| 3 | Bühne | `stageView` zeigt Frage **oder** Feld; Finale und Stichfrage auf der Bühne | bei offener Frage kein Feld; nach dem Schließen Feld wieder oben; bei 960×1000 und 10 Teams ist das ganze Feld ohne Scrollen sichtbar | 2 |
+| 4 | Fragekarte | Timer, Medien, Hinweise/Bildstufe, „Einblendung wegklicken“ in die Fragesteuerung unter der Frage | Timer- und Medienklick lässt Fragebilder unangetastet | 3 |
+| 5 | Feste Hauptknöpfe | feste Plätze und größer: Zufall/Lösung links, Gewählte öffnen/Schließen daneben, Zurück rechts | Position bei allen Fragearten gleich; Doppelklick löst in `#bar` nur einmal aus | 4 |
+
+### Risiken
+
+- Paket 5: Die Knöpfe wechseln am selben Platz ihre Bedeutung. Ein Doppelklick auf „Gewählte Frage öffnen“ träfe sonst „Schließen“; deshalb zählt in `#bar` nur der erste Klick (`ev.detail>1` ignorieren).
+- Paket 3: Ein großes Spielfeld (viele Zeilen) passt bei 10 Teams eventuell nicht; dann Teamkarten verkleinern.
+- Bestehende Tests prüfen „Teams oben“ sowie `#bar` und `#ansicht` und müssen in Paket 1 und 2 mitziehen.
+
+### Nachtrag: Rückmeldungen (gebaut und freigegeben 2026-12-29)
+
+- Fragekarte: „Lösung noch verdeckt“ bzw. dicker grüner Rahmen mit „✓ Lösung wird im Spielfenster gezeigt“.
+- Verdeckt eine Einblendung das Spielfenster (Überraschung, Ansage, doppelte Punkte, Überraschungs-Tafel), meldet die Bühne oben Titel, Text und einen Knopf zum Wegklicken. Dafür liefert `window.SHOW.state()` jetzt `einblendung`.

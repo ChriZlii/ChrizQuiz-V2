@@ -20,21 +20,31 @@ function teamsView(s){
   return'<div class="team'+(an?' sel':'')+'" data-k="'+(i+1)+'">'+field('name')+field('points')+'<div class="pm">'+button('plus','+'+s.values[0],i,' class="plus"'+taste('↑')+zu)+button('minus','−'+s.values[1],i,' class="minus"'+taste('↓')+zu)+'</div>'+joker+(s.wahl?'<div class="joker">'+button('fifty',t.fifty?'50:50 benutzt':'50:50',i,lock(t.fifty?'Schon benutzt':s.halb?'Schon halbiert':s.gate?'Erst die Einblendung wegklicken':''))+'</div>':'')+'</div>';
  }).join('');
 }
-function questionView(s){
+// Meldet oben auf der Bühne, was das Spielfenster gerade verdeckt
+function noteView(s){
+ var e=s.einblendung;if(s.menu||!e)return'';
+ return'<div id="ein" role="status"><span><small>📺 Einblendung im Spielfenster</small><b>'+esc(e.title)+'</b> '+esc(e.text)+'</span>'+button(e.art,e.art==='gate'?'▶ Wegklicken und starten':'✖ Wegklicken')+'</div>';
+}
+// Die Bühne zeigt genau eines: Menü-Hinweis, Frage, Finale, Stichfrage oder Spielfeld
+function stageView(s){
  if(s.menu)return'<h2>Starte im Hauptfenster zuerst das Spiel.</h2>';
  var q=game.question();
- return q?'<div id="now"><h2>'+esc(q.title)+'</h2><div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div></div>':'';
+ if(q)return'<div id="now"'+(s.shown?' class="auf"':'')+'><p class="stand">'+(s.shown?'✓ Lösung wird im Spielfenster gezeigt':'🔒 Lösung noch verdeckt')+'</p><h2>'+esc(q.title)+'</h2><div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div></div>';
+ return s.fin?finView(s):tieView(s)+(s.tie?'':boardView(s));
 }
-// Hauptknöpfe der Bedienleiste: zur offenen Frage, sonst zur Auswahl der nächsten
-function mainView(s){
- if(s.menu)return'';
- if(!game.question())return'<div class="row">'+button('roll','🎲 Zufall',null,lock(belegt(s)||(s.rolling?'Läuft schon':s.offen?'':'Alle Fragen gespielt')))+(s.picked?button('openpick','Gewählte Frage öffnen',null,lock(belegt(s))):'')+'<span>Keine Frage offen. Klick auf ein Feld.</span></div>';
- return'<div class="row">'
-  +(s.gate?button('gate','▶ Einblendung wegklicken und starten',null,' class="on"'):'')
+// Steuerung der offenen Frage; eigener Behälter, damit Timer und Medien die Fragebilder nicht neu aufbauen
+function ctlView(s){
+ if(s.menu||!game.question())return'';
+ return'<div id="haupt" class="row">'+button('reveal','Lösung aufdecken (Leertaste)',null,lock(s.shown?'Schon aufgedeckt':''))+button('close','Frage schließen (Esc)')+'</div><div class="row">'
   +(s.timer?'<span><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu',null,lock(s.timerNeu?'Der Timer ist unberührt':''))+'</span>':'')
   +(s.auf?stufenKnoepfe(s.auf):'')
-  +s.media.map(function(m,i){return'<span>'+button('media',(m.playing?'⏸ ':'▶ ')+(m.video?'Video':'Ton')+(m.solution?' (Lösung)':' (Frage)'),i)+' '+button('rewind','↺ Von vorn',i)+'</span>'}).join('')
-  +button('reveal','Lösung aufdecken (Leertaste)',null,lock(s.shown?'Schon aufgedeckt':''))+button('close','Frage schließen (Esc)')+'</div>';
+  +s.media.map(function(m,i){return'<span>'+button('media',(m.playing?'⏸ ':'▶ ')+(m.video?'Video':'Ton')+(m.solution?' (Lösung)':' (Frage)'),i)+' '+button('rewind','↺ Von vorn',i)+'</span>'}).join('')+'</div>';
+}
+// Hauptknöpfe zur Auswahl der nächsten Frage; die zur offenen stehen auf der Bühne
+function mainView(s){
+ if(s.menu)return'';
+ if(game.question())return'';
+ return button('roll','🎲 Zufall',null,lock(belegt(s)||(s.rolling?'Läuft schon':s.offen?'':'Alle Fragen gespielt')))+(s.picked?button('openpick','Gewählte Frage öffnen',null,lock(belegt(s))):'')+'<span>Keine Frage offen. Klick auf ein Feld.</span>';
 }
 function finView(s){
  var f=s.fin;if(!f)return'';
@@ -57,16 +67,19 @@ function tieView(s){
 function sicht(s,a,label,grund){var an=s.ansicht===a;return button(a,(an?'✓ ':'')+label,null,(an?' class="on" aria-pressed="true"':'')+lock(an?'':grund))}
 // abseits der übrigen Knöpfe, damit er nicht versehentlich gedrückt wird
 function undoView(s){return s.menu?'':'<div class="undo">'+button('undo','↶ Punkte zurück'+(s.zurueck?' ('+esc(s.zurueck)+')':''),null,' data-k="Z"'+lock(s.zurueck?'':'Noch keine Punkte vergeben'))+'</div>'}
+function stealView(s){
+ var x=s.x;
+ if(s.menu||!x.steal)return'';
+ return'<p><b>'+(!s.teams.some(function(t,i){return i!==x.thief&&parseInt(t.points,10)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':x.thief>=0?'Bei wem wird geklaut?':'Wer darf bis zu '+x.amount+' Punkte klauen?')+'</b> '+button('nosteal','Niemand klaut')+'</p>';
+}
 function toolsView(s){
  if(s.menu)return'';
  var x=s.x,d=s.dbl;
  var dbl='<p id="dbl"><b>✖2 Doppelte Punkte:</b> <span class="seg">'+[['auto','Automatik (letzte '+d.n+')'],['on','Immer an'],['off','Aus']].map(function(m){return button('dbl'+m[0],m[1],null,(d.mode===m[0]?' class="on"':'')+lock(m[0]==='auto'&&!d.n?'In diesem Quiz nicht vorgesehen':''))}).join('')+'</span> '+d.text+'</p>';
- var steal='';
- if(x.steal)steal=' <b>'+(!s.teams.some(function(t,i){return i!==x.thief&&parseInt(t.points,10)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':x.thief>=0?'Bei wem wird geklaut?':'Wer darf bis zu '+x.amount+' Punkte klauen?')+'</b> '+button('nosteal','Niemand klaut');
  var frage=s.cell?'Eine Frage ist offen':'';
  var ende='<span class="grp" id="ende"><b>Spielende:</b>'+sicht(s,'win','🏆 Siegerehrung',frage)+sicht(s,'recap','📋 Rückblick',frage||(s.gespielt?'':'Noch nichts gespielt'))+sicht(s,'stats','📊 Statistik',frage||(s.punkte?'':'Noch keine Punkte vergeben'))+(s.hatFin&&!s.fin?button('fin','🏁 Finale',null,lock(belegt(s))):'')+'</span>';
  var ueber='<span class="grp">'+button('xon','🎁 Überraschungen',null,' class="switch" role="switch" aria-checked="'+x.on+'"')+sicht(s,'xshow','Zeigen',x.on?'':'Überraschungen sind aus')+'</span>';
- return dbl+'<p id="ansicht" class="row">'+ende+ueber+button('zu','✖ Schließen',null,lock(s.ansicht?'':'Es ist nichts geöffnet'))+'</p>'+(steal?'<p>'+steal+'</p>':'');
+ return dbl+'<p id="ansicht" class="row">'+ende+ueber+button('zu','✖ Schließen',null,lock(s.ansicht?'':'Es ist nichts geöffnet'))+'</p>';
 }
 function boardView(s){
  var b=game.board(),n=0,zu=belegt(s);
@@ -81,12 +94,15 @@ function draw(){
  var s=game.state(),key=sel+JSON.stringify(s);
  if(key!==sig){
   sig=key;
-  fill('top','<div class="teams">'+teamsView(s)+'</div>'+undoView(s));
-  // eine neu geöffnete Frage steht oben in der Mitte
-  if(s.cell&&s.cell!==cell)d.getElementById('mid').scrollTop=0;
+  fill('top',toolsView(s));
+  // beim Öffnen und Schließen einer Frage beginnt die Bühne oben
+  if(s.cell!==cell)d.getElementById('mid').scrollTop=0;
   cell=s.cell;
-  fill('mid',questionView(s)+finView(s)+tieView(s)+boardView(s));
-  fill('bar',mainView(s)+toolsView(s));
+  fill('note',noteView(s));
+  fill('card',stageView(s));
+  fill('ctl',ctlView(s));
+  fill('teams',stealView(s)+'<div class="teams">'+teamsView(s)+'</div>');
+  fill('bar',mainView(s)+undoView(s));
  }
  clock();
 }
@@ -120,9 +136,10 @@ open.addEventListener('click',function(e){
  e.stopPropagation();open.blur();
  w=window.open('','quizmaster','width=1000,height=750');
  if(!w){alert('Bitte Pop-ups für diese Seite erlauben.');return}
- var d=w.document;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><title>Quizmaster</title><style>'+GAME.qmCss+'</style><div id="root"><div id="top"></div><div id="mid"></div><div id="bar"></div></div>');d.close();
+ var d=w.document;d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><title>Quizmaster</title><style>'+GAME.qmCss+'</style><div id="root"><div id="top"></div><div id="mid"><div id="note"></div><div id="card"></div><div id="ctl"></div></div><div id="teams"></div><div id="bar"></div></div>');d.close();
  d.documentElement.dataset.theme=document.documentElement.dataset.theme;
- d.addEventListener('click',function(ev){if(sel&&!ev.target.closest('.team.sel')){sel=0;redraw()}var x=ev.target.closest('[data-a]');if(x)act(x.getAttribute('data-a'),+x.getAttribute('data-i'))});
+ d.addEventListener('click',function(ev){if(sel&&!ev.target.closest('.team.sel')){sel=0;redraw()}var x=ev.target.closest('[data-a]');// ein Doppelklick auf ein Feld darf nicht gleich „Aufdecken“ oder „Schließen“ der neuen Frage treffen
+  if(x&&!(ev.detail>1&&x.closest('#haupt')))act(x.getAttribute('data-a'),+x.getAttribute('data-i'))});
  d.addEventListener('input',function(ev){var x=ev.target,k=x.getAttribute('data-f'),i=+x.getAttribute('data-i');if(k==='guess')game.guess(i,x.value);else if(k==='bet')game.bet(i,x.value);else if(k)game.edit(i,k,x.textContent)});
  d.addEventListener('focusin',function(ev){if(ev.target.getAttribute('data-f')==='points')game.snap()});
  d.addEventListener('focusout',redraw);

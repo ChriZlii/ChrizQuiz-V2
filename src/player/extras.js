@@ -424,12 +424,18 @@ function tieSolve(){
 // Schnittstelle für das Quizmaster-Fenster (quizmaster.js): lesen und Aktionen auslösen
 // was im Spielfenster gerade über dem Spielfeld liegt, benannt wie die Aktion, die es öffnet
 function ansicht(){var p=document.querySelector('.x-panel');return p?(p.id==='x-rueck'?'recap':'stats'):document.getElementById('x-win')?'win':document.getElementById('x-intro')?'xshow':''}
+// die Tafel, die gerade das Spielfenster verdeckt, für das Quizmaster-Fenster
+function einblendung(){
+ var m=document.getElementById('x-gate')||document.querySelector('.x-msg,#dbl-msg');
+ if(!m)return document.getElementById('x-intro')?{title:'Überraschungs-Tafel',text:'',art:'zu'}:null;
+ var n=m.firstChild.childNodes;return{title:n[0].textContent,text:n[1]?n[1].textContent:'',art:gate?'gate':'msgzu'};
+}
 function activeCell(){return modal.is_open?document.querySelector('.active-question'):null}
 function solutionShown(){var q=document.querySelector('#question-modal .modal-inner .question');return !!(modal.is_open&&q&&q.style.display==='block')}
 function state(){
  tick();
  var menu=inMenu(),list=menu?[]:teams(),act=activeCell();
- return{menu:menu,cell:act&&act.id,shown:solutionShown(),gate:!!gate,ver:ver,timer:!!(act&&total),running:running,rolling:!!roller,picked:!!picked,
+ return{menu:menu,cell:act&&act.id,shown:solutionShown(),gate:!!gate,einblendung:einblendung(),ver:ver,timer:!!(act&&total),running:running,rolling:!!roller,picked:!!picked,
   values:[pointsFor(false),pointsFor(true)],
   ansicht:ansicht(),punkte:protokoll.length>0,zurueck:menu?'':zurueck(),gespielt:!menu&&played(),offen:!menu&&openCells().length>0,timerNeu:!running&&left===total*1000,
   auf:stufenFeld()&&!solutionShown()?{art:stufenFeld().getAttribute('data-art'),n:stufe(stufenFeld()),max:STUFEN}:null,
@@ -459,6 +465,7 @@ function board(){
 }
 function action(a,i){
  if(gate&&(a==='gate'||a==='reveal'||a==='close')){gateClose(a!=='close');if(a!=='close')return}
+ if(a==='msgzu'){$$('.x-msg,#dbl-msg').forEach(function(m){m.remove()});return}
  if(xdo(a,i))return;
  if(a==='reveal'&&modal.is_open)modal.reveal();
  else if(a==='close'&&modal.is_open)modal.hide();

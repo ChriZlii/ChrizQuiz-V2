@@ -326,22 +326,55 @@ function parallel(n) {
     assert.deepStrictEqual(r, [1, '+300', true, true, true]);
   });
 
-  await test('Quizmaster: Design des Quiz, Teams oben, Punktwerte auf den Knöpfen', async () => {
+  await test('Quizmaster: Design des Quiz, Bühne mit festen Plätzen, Punktwerte auf den Knöpfen', async () => {
     await party("data.theme='hell';");
     assert.deepStrictEqual(await js(`[${QM}.documentElement.dataset.theme, ${QM}.defaultView.getComputedStyle(${QM}.body).color]`), ['hell', 'rgb(23, 26, 46)']);
     const knoepfe = () => js(`[...${QM}.querySelector('.team .pm').children].map(e=>e.textContent)`);
+    const feld = () => js(`!!${QM}.querySelector('#mid table')`);
+    const platz = a => js(`(r=>[r.x,r.y,r.width,r.height].join())(${QM}.querySelector('[data-a=${a}]').getBoundingClientRect())`);
     assert.deepStrictEqual(await knoepfe(), ['+100', '−100']);
+    assert.strictEqual(await js(`${QM}.querySelector('td span') && ${QM}.defaultView.getComputedStyle(${QM}.querySelector('td span')).webkitLineClamp`), '2');
+    const zurueck = await platz('undo');
     await openCell('cell-2-0'); await sleep(400);
     assert.deepStrictEqual(await knoepfe(), ['+300', '−150']);
-    /* Teams und Bedienleiste stehen fest, nur die Mitte scrollt, auch über das Neuzeichnen hinweg */
-    assert.deepStrictEqual(await js(`(()=>{const d=${QM}, w=d.defaultView, $=q=>d.querySelector(q), m=$('#mid'); m.insertAdjacentHTML('beforeend','<div style="height:3000px"></div>'); m.scrollTop=1e5;
-      return [m.scrollTop>0, $('.teams').getBoundingClientRect().top<20, $('#bar').getBoundingClientRect().bottom<=w.innerHeight, d.documentElement.scrollHeight<=w.innerHeight,
-        !!$('#bar [data-a=reveal]'), !!$('#bar [data-a=close]'), w.getComputedStyle($('.teams')).gridTemplateColumns.split(' ').length, w.getComputedStyle($('td span')).webkitLineClamp]})()`),
-      [true, true, true, true, true, true, 5, '2']);
+    assert.strictEqual(await feld(), false);
+    assert.strictEqual(await platz('undo'), zurueck);
+    assert.strictEqual(await js(`(()=>{const d=${QM}; return d.querySelector('#mid #haupt [data-a=reveal]').getBoundingClientRect().top>=d.getElementById('now').getBoundingClientRect().bottom})()`), true);
+    /* Spielleiste oben, Teams über den Hauptknöpfen, nur die Bühne scrollt, auch über das Neuzeichnen hinweg */
+    assert.deepStrictEqual(await js(`(()=>{const d=${QM}, w=d.defaultView, $=q=>d.querySelector(q), r=q=>$(q).getBoundingClientRect(), m=$('#mid'); m.insertAdjacentHTML('beforeend','<div id="hoch" style="height:3000px"></div>'); m.scrollTop=1e5;
+      return [m.scrollTop>0, r('#top #dbl').top<20, !!$('#top #ansicht [data-a=zu]'), r('.teams').bottom<=r('#bar').top, r('.teams').top>=r('#mid').bottom, r('#bar').bottom<=w.innerHeight, d.documentElement.scrollHeight<=w.innerHeight,
+        !!$('#mid #haupt [data-a=close]'), w.getComputedStyle($('.teams')).gridTemplateColumns.split(' ').length]})()`),
+      [true, true, true, true, true, true, true, true, 5]);
     const oben = () => js(`${QM}.getElementById('mid').scrollTop`);
-    await js(`{const m=${QM}.getElementById('mid'); m.style.height='100px'; m.style.flex='none'; m.scrollTop=50}`);
+    await js(`{const m=${QM}.getElementById('mid'); m.scrollTop=50}`);
     await qm('.teams [data-a=plus][data-i="0"]'); assert.strictEqual(await oben(), 50);
-    await key('Escape', 27); await openCell('cell-2-1'); await sleep(400); assert.strictEqual(await oben(), 0);
+    await key('Escape', 27); await sleep(500); assert.strictEqual(await oben(), 0); assert.strictEqual(await feld(), true);
+    await js(`${QM}.getElementById('mid').scrollTop=50`); await openCell('cell-2-1'); await sleep(400); assert.strictEqual(await oben(), 0);
+  });
+
+  await test('Quizmaster: Rahmen zeigt die aufgedeckte Lösung, Einblendungen werden gemeldet', async () => {
+    await party();
+    await js(`document.getElementById('x-intro')?.click(); document.getElementById('qm-open').click()`); await sleep(500);
+    const stand = () => js(`(n=>n&&[n.className,n.querySelector('.stand').textContent])(${QM}.getElementById('now'))`);
+    const ein = () => js(`${QM}.querySelector('#mid #ein')?.textContent || ''`);
+    assert.strictEqual(await ein(), '');
+    await qm('[data-a=xshow]'); assert.match(await ein(), /Überraschungs-Tafel/);
+    await qm('#ein button'); assert.deepStrictEqual([await ein(), await js(`!!document.getElementById('x-intro')`)], ['', false]);
+    await openCell('cell-2-0'); await sleep(400);
+    assert.match((await stand()).join(), /^,.*noch verdeckt/);
+    await qm('[data-a=reveal]'); assert.match((await stand()).join(), /^auf,.*wird im Spielfenster gezeigt/);
+  });
+
+  await test('Quizmaster: bei 10 Teams ganzes Feld sichtbar, Doppelklick wirkt einmal', async () => {
+    await party();
+    await js('localStorage.clear()'); await load(path.join(work, 'spiel/party.html'));
+    await js(`{const c=document.getElementById('team-chooser'); c.value='10'; c.dispatchEvent(new Event('change',{bubbles:true}))}`);
+    await js(`document.getElementById('submit').click()`); await sleep(900); await js(`document.getElementById('x-intro')?.click()`); await js(`document.getElementById('qm-open').click(); document.getElementById('qm-frame').style.cssText='position:fixed;left:-3000px;width:960px;height:1000px'`); await sleep(500);
+    assert.deepStrictEqual(await js(`(()=>{const d=${QM}, m=d.getElementById('mid'); return [d.querySelectorAll('.team').length, !!m.querySelector('table'), m.scrollHeight<=m.clientHeight]})()`), [10, true, true]);
+    const klick = n => js(`{const d=${QM}; d.querySelector('#haupt button').dispatchEvent(new d.defaultView.MouseEvent('click',{bubbles:true,detail:${n}}))}`).then(() => sleep(500));
+    await openCell('cell-2-0'); await sleep(400);
+    await klick(2); assert.strictEqual((await state()).answer, false);
+    await klick(1); assert.strictEqual((await state()).answer, true);
   });
 
   await test('Quizmaster: Ton der offenen Frage starten, stoppen, zurücksetzen', async () => {
@@ -356,12 +389,14 @@ function parallel(n) {
     assert.deepStrictEqual(await knoepfe(), ['Ton (Frage)']);
     const start = await icon();
     assert.strictEqual(await js(`${QM}.querySelectorAll('#now audio').length`), 0);
+    await js(`document.getElementById('qm-frame').frage=${QM}.getElementById('now')`);
     await key('Shift', 16); await qm('[data-a=media]');
     assert.strictEqual((await spielt()).filter(Boolean).length, 1);
     assert.deepStrictEqual(await knoepfe(), ['Ton (Frage)']);
     assert.notStrictEqual(await icon(), start);
     await qm('[data-a=media]'); assert.deepStrictEqual(await spielt(), [false, false]);
     await qm('[data-a=rewind]'); assert.strictEqual(await js(`document.querySelector('#question-modal audio').currentTime`), 0);
+    assert.ok(await js(`document.getElementById('qm-frame').frage===${QM}.getElementById('now')`), 'Frage neu aufgebaut');
     await qm('[data-a=reveal]'); assert.deepStrictEqual(await knoepfe(), ['Ton (Frage)', 'Ton (Lösung)']);
   });
 
@@ -370,7 +405,9 @@ function parallel(n) {
     assert.deepStrictEqual(await js(`[...${QM}.querySelector('.team .pm').children].map(e=>e.textContent)`), ['+300', '−100']);
     await key(' ', 32, 'Space'); await key('Escape', 27); await openCell('cell-1-1'); await sleep(400);
     const zeit = () => js(`${QM}.getElementById('tm').textContent`);
+    await js(`document.getElementById('qm-frame').frage=${QM}.getElementById('now')`);
     if ((await js(`${QM}.getElementById('tgo').textContent`)).includes('starten')) await qm('[data-a=tstart]');
+    assert.ok(await js(`document.getElementById('qm-frame').frage===${QM}.getElementById('now')`), 'Frage neu aufgebaut');
     await js(`${QM}.querySelector('.points').focus()`);
     const vorher = await zeit(); await sleep(2100); assert.notStrictEqual(await zeit(), vorher);
   });
@@ -581,8 +618,8 @@ function parallel(n) {
     const namen = () => js(`[...${QM}.querySelectorAll('td em')].map(e=>e.textContent).join()`);
     assert.strictEqual(await namen(), '★ Klauen,★ Robin Hood,★ Duell,★ Doppelt'); // die festen aus party()
     assert.match(await js(`${QM}.querySelector('td[title]').title`), /klauen/);
-    await openCell('cell-0-2'); await sleep(600); assert.strictEqual(await namen(), '★ Klauen,★ Robin Hood,★ Doppelt');
-    await qm('[data-a=close]'); await qm('[data-a=xon]'); assert.strictEqual(await namen(), '');
+    await openCell('cell-0-2'); await sleep(600); await qm('[data-a=close]'); assert.strictEqual(await namen(), '★ Klauen,★ Robin Hood,★ Doppelt');
+    await qm('[data-a=xon]'); assert.strictEqual(await namen(), '');
   });
 
   await test('Stichfrage und Siegerehrung', async () => {
