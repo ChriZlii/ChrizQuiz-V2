@@ -576,6 +576,15 @@ function parallel(n) {
     await taste('Escape'); assert.ok(await js(`!${QM}.getElementById('now')`));
   });
 
+  await test('Quizmaster: Sternfelder nennen die Überraschung, ausgelöste und abgeschaltete nicht', async () => {
+    await party(); await sleep(500);
+    const namen = () => js(`[...${QM}.querySelectorAll('td em')].map(e=>e.textContent).join()`);
+    assert.strictEqual(await namen(), '★ Klauen,★ Robin Hood,★ Duell,★ Doppelt'); // die festen aus party()
+    assert.match(await js(`${QM}.querySelector('td[title]').title`), /klauen/);
+    await openCell('cell-0-2'); await sleep(600); assert.strictEqual(await namen(), '★ Klauen,★ Robin Hood,★ Doppelt');
+    await qm('[data-a=close]'); await qm('[data-a=xon]'); assert.strictEqual(await namen(), '');
+  });
+
   await test('Stichfrage und Siegerehrung', async () => {
     await party(); await openCell('cell-2-0'); await key(' ', 32, 'Space'); await key('Escape', 27);
     await setPoints([200, 200, 100]); await sleep(500);

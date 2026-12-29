@@ -183,6 +183,10 @@ var X={
  duel:['🏅 Duell!','Wer das Feld gewählt hat, fordert eine Person heraus. Nur die zwei dürfen antworten.'],
  robin:['🎁 Robin Hood!','Der erste Platz gibt dem letzten '+XR+' Punkte.']};
 var introDone=false;
+// Name für das Quizmaster-Fenster, solange die Überraschung noch wartet
+var XN={dbl:'Doppelt',steal:'Klauen',duel:'Duell',robin:'Robin Hood'};
+function wartet(c){var k=c.getAttribute('data-x');if(!xOn||!k||c.hasAttribute('data-xused'))return null;
+ return k==='dbl'&&c.hasAttribute('data-double')?{name:'Dreifach',text:'Diese Frage zählt schon doppelt. Jetzt gibt es das Dreifache.'}:{name:XN[k],text:X[k][1]}}
 var XK='x-'+window.QKEY;
 function keep(){try{var s={};cells().forEach(function(c){var k=c.getAttribute('data-x');if(k)s[c.id]=[k,c.hasAttribute('data-xused')]});localStorage.setItem(XK,JSON.stringify(s))}catch(e){}}
 function intro(start){
@@ -450,7 +454,7 @@ function question(){
 function board(){
  return{cats:$$('.cat-cell').map(function(c){return c.textContent}),rows:$$('.grid-row-questions').map(function(r){return $$('.grid-cell',r).map(function(c){
   var has=function(n){return c.classList.contains(n)};
-  return{cls:(has('inert')?'done':has('dbl')?'dbl':'')+(has('rnd')?' rnd':'')+(has('blink')?' blink':''),star:!!(xOn&&c.getAttribute('data-x')&&!c.hasAttribute('data-xused')),points:c.querySelector('.cell-inner').textContent,text:short(part(c,'.back'))};
+  return{cls:(has('inert')?'done':has('dbl')?'dbl':'')+(has('rnd')?' rnd':'')+(has('blink')?' blink':''),x:wartet(c),points:c.querySelector('.cell-inner').textContent,text:short(part(c,'.back'))};
  })})};
 }
 function action(a,i){

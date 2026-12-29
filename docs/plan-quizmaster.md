@@ -67,9 +67,9 @@ Nachträge aus dem Ausprobieren (ebenfalls umgesetzt):
 - Wie im Spielfenster bleibt das Team nach den Punkten gewählt; Esc oder ein Klick daneben hebt die Wahl auf.
 - Kleine Tastenmarken auf den Knöpfen.
 
-### 5. Überraschung auf dem Spielfeld benennen — offen
+### 5. Überraschung auf dem Spielfeld benennen — fertig
 
-- Im Quizmaster-Fenster steht auf Feldern mit Stern neben ★ der Name der Überraschung: „★ Klauen“, „★ Robin Hood“, „★ Duell“, „★ Doppelt“.
+- Im Quizmaster-Fenster steht auf Feldern mit Stern neben ★ der Name der Überraschung: „★ Klauen“, „★ Robin Hood“, „★ Duell“, „★ Doppelt“ (auf schon doppelten Fragen „★ Dreifach“).
 - Ohne Hover sichtbar; der Tooltip erklärt in einem Satz, was passiert.
 - Schon ausgelöste oder abgeschaltete Überraschungen: kein Stern, kein Name (wie bisher).
 - Das Spielfenster bleibt unverändert.

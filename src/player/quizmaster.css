@@ -50,6 +50,7 @@ button[data-k]::after { margin-left: 4px; vertical-align: middle; }
 .warn { background: var(--bad); color: var(--ov-bg); padding: 8px; font-weight: bold; }
 table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 th, td { border: 1px solid var(--card-line); padding: 4px; vertical-align: top; font-size: 12px; }
+td em { display: block; font-style: normal; font-weight: bold; }
 td span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 td { background: var(--card); cursor: pointer; overflow-wrap: anywhere; }
 td:hover { outline: 2px solid var(--accent); }

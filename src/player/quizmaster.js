@@ -70,7 +70,7 @@ function toolsView(s){
 }
 function boardView(s){
  var b=game.board(),n=0,zu=belegt(s);
- return'<table'+(zu?' class="lock" title="'+zu+'"':'')+'><tr>'+b.cats.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr>'+b.rows.map(function(r){return'<tr>'+r.map(function(c){return'<td'+(zu?'':' data-a="cell" data-i="'+n+'"')+(n++,'')+' class="'+c.cls+'"><b>'+(c.star?'★ ':'')+esc(c.points)+'</b><span>'+esc(c.text)+'</span></td>'}).join('')+'</tr>'}).join('')+'</table>';
+ return'<table'+(zu?' class="lock" title="'+zu+'"':'')+'><tr>'+b.cats.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr>'+b.rows.map(function(r){return'<tr>'+r.map(function(c){return'<td'+(zu?'':' data-a="cell" data-i="'+n+'"')+(n++,'')+(c.x&&!zu?' title="'+esc(c.x.text)+'"':'')+' class="'+c.cls+'"><b>'+esc(c.points)+'</b>'+(c.x?'<em>★ '+c.x.name+'</em>':'')+'<span>'+esc(c.text)+'</span></td>'}).join('')+'</tr>'}).join('')+'</table>';
 }
 function draw(){
  if(!w||w.closed){clearInterval(timer);timer=null;return}
