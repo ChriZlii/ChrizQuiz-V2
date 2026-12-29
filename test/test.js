@@ -493,6 +493,48 @@ function parallel(n) {
     assert.strictEqual(await js(`document.querySelectorAll('#x-stat polyline').length`), 3);
     await qm('[data-a=recap]'); assert.strictEqual(await js(`document.querySelectorAll('.x-panel').length + (document.getElementById('x-stat') ? 10 : 0)`), 1);
     await qm('[data-a=recap]'); await qm('[data-a=win]'); await js(`document.querySelectorAll('#x-win button')[2].click()`); assert.strictEqual((await zeilen()).length, 3);
+    // nur eine Ansicht sichtbar: Siegerehrung, Rückblick und Statistik teilen sich die Reiter
+    const sicht = () => js(`[...document.querySelectorAll('#x-win,#x-rueck,#x-stat')].filter(e=>getComputedStyle(e).visibility!=='hidden').map(e=>e.id).join()`);
+    const reiter = (id, i) => js(`document.querySelectorAll('#${id} .x-nav button')[${i}].click()`);
+    assert.strictEqual(await sicht(), 'x-stat');
+    await reiter('x-stat', 1); assert.strictEqual(await sicht(), 'x-rueck');
+    await reiter('x-rueck', 0); assert.strictEqual(await sicht(), 'x-win');
+    await qm('[data-a=stats]'); await qm('[data-a=win]'); assert.strictEqual(await sicht(), 'x-win');
+    await reiter('x-win', 2); await reiter('x-stat', 3); assert.strictEqual(await sicht(), '');
+    // das Quizmaster-Fenster zeigt, was im Spiel zu sehen ist, und kann es schließen
+    const an = () => js(`[...${QM}.querySelectorAll('#ansicht button.on')].map(b=>b.dataset.a).join()`);
+    const zu = () => js(`${QM}.querySelector('[data-a=zu]').disabled`);
+    await sleep(300); assert.strictEqual(await an(), ''); assert.strictEqual(await zu(), true);
+    await qm('[data-a=win]'); assert.strictEqual(await an(), 'win');
+    await qm('[data-a=recap]'); assert.strictEqual(await an(), 'recap');
+    await qm('[data-a=zu]'); assert.strictEqual(await sicht(), ''); assert.strictEqual(await an(), '');
+    await qm('[data-a=xshow]'); assert.strictEqual(await an(), 'xshow'); await qm('[data-a=zu]'); assert.strictEqual(await an(), '');
+  });
+
+  await test('Quizmaster-Sperren: sinnlose Knöpfe sind gesperrt', async () => {
+    await party(`data.dbl=0; data.fin={k:'K',q:'F?',a:'A'};`);
+    const zu = sel => js(`${QM}.querySelector('${sel}').disabled`);
+    const alle = async (sels, soll) => { for (const s of sels) assert.strictEqual(await zu(s), soll, s); };
+    const P = '.teams [data-a=plus][data-i="0"]', M = '.teams [data-a=minus][data-i="0"]';
+    await alle([P, M, '[data-a=undo]', '[data-a=stats]', '[data-a=recap]', '[data-a=dblauto]'], true);
+    await alle(['[data-a=win]', '[data-a=fin]', '[data-a=roll]', '[data-a=xshow]'], false);
+    await openCell('cell-1-1'); await sleep(400);
+    await alle([P, M, '[data-a=treset]', '[data-a=close]'], false);
+    await alle(['[data-a=win]', '[data-a=fin]'], true);
+    assert.strictEqual(await js(`${QM}.querySelectorAll('td[data-a=cell]').length`), 0);
+    await qm('[data-a=tstart]'); await qm('[data-a=treset]'); assert.strictEqual(await zu('[data-a=treset]'), true);
+    await qm(P); await alle(['[data-a=undo]'], false);
+    await alle(['[data-a=stats]', '[data-a=recap]', '[data-a=win]'], true); // nicht während einer Frage
+    await qm('[data-a=close]'); assert.strictEqual(await zu(P), true);
+    await alle(['[data-a=stats]', '[data-a=recap]', '[data-a=win]'], false);
+    await qm('[data-a=stats]'); await alle(['[data-a=roll]', '[data-a=fin]'], true); // hinter der Ansicht wäre die Frage unsichtbar
+    assert.strictEqual(await js(`${QM}.querySelectorAll('td[data-a=cell]').length`), 0);
+    await qm('[data-a=zu]');
+    assert.ok(await js(`${QM}.querySelectorAll('td[data-a=cell]').length`) > 0);
+    await qm('[data-a=xon]'); assert.strictEqual(await zu('[data-a=xshow]'), true);
+    await qm('[data-a=fin]'); await alle([P, '[data-a=roll]'], true);
+    await qm('[data-a=fclose]'); await setPoints([200, 200, 100]); await sleep(500);
+    await qm('[data-a=tie]'); await alle([P, '[data-a=fin]', '[data-a=roll]'], true);
   });
 
   await test('Stichfrage und Siegerehrung', async () => {

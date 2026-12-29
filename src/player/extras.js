@@ -231,17 +231,15 @@ document.head.appendChild(fx);
 function confetti(){for(var i=0;i<180;i++){(function(){var c=document.createElement('i');c.className='x-conf';var d=2.5+Math.random()*3;c.style.cssText='left:'+Math.random()*100+'vw;background:hsl('+Math.floor(Math.random()*360)+',95%,60%);animation-duration:'+d+'s;animation-delay:'+Math.random()*1.5+'s';document.body.appendChild(c);later(function(){c.remove()},(d+2)*1000)})()}}
 function fanfare(){[[523,0],[523,150],[523,300],[659,450],[784,750],[659,950],[784,1100],[1047,1300]].forEach(function(n,i){later(function(){tone(n[0],i===7?1.2:.22,.3,'square')},n[1])})}
 function ceremony(){
+ var p=document.querySelector('.x-panel');if(p)p.remove();
  if(inMenu()||document.getElementById('x-win'))return;tieClose();if(modal.is_open)modal.hide();
  var list=teams().map(function(t){return{n:nam(t),p:num(t),v:tv(t)}}).sort(function(a,b){return b.p-a.p||b.v-a.v});
  list.forEach(function(x){x.r=1+list.filter(function(y){return y.p>x.p||(y.p===x.p&&y.v>x.v)}).length});
  var o=document.createElement('div');o.id='x-win';
  o.style.cssText='position:fixed;inset:0;z-index:3500;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding-top:3vh';
- o.innerHTML='<div style="font:bold 5vh var(--font)">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div><button style="margin:3vh;padding:8px 20px;cursor:pointer">✖ Schließen</button><button style="margin:3vh;padding:8px 20px;cursor:pointer">📋 Rückblick</button><button style="margin:3vh;padding:8px 20px;cursor:pointer">📊 Statistik</button>';
- o.querySelector('button').addEventListener('click',function(e){e.stopPropagation();o.remove()});
- o.querySelectorAll('button')[1].addEventListener('click',function(e){e.stopPropagation();recap()});
- o.querySelectorAll('button')[2].addEventListener('click',function(e){e.stopPropagation();stats()});
+ o.innerHTML='<div style="font:bold 5vh var(--font)">🏆 Siegerehrung</div><div id="x-top" style="display:flex;flex-direction:column-reverse;margin-top:3vh"></div><div id="x-rest" style="font-size:2.6vh;margin-top:3vh"></div>';
  o.addEventListener('click',function(e){e.stopPropagation()});
- document.body.appendChild(o);
+ leiste(o,'x-win');document.body.appendChild(o);
  var places=[3,2,1].filter(function(r){return list.some(function(x){return x.r===r})}),top=o.querySelector('#x-top');
  places.forEach(function(r,i){later(function(){
   var who=list.filter(function(x){return x.r===r}),d=document.createElement('div');
@@ -257,6 +255,20 @@ function recapText(c,s){
  var h=e&&e.querySelector('.wahl');if(!h)return e?short(e.innerHTML):'';
  var rest=e.cloneNode(true);$$('.wahl,.hints',rest).forEach(function(x){x.remove()});return(r?r.textContent+' ':'')+short(rest.innerHTML);
 }
+// Siegerehrung, Rückblick und Statistik sind Reiter einer Ansicht: immer nur eine ist zu sehen.
+// Die Siegerehrung bleibt darunter stehen (unsichtbar), damit ihr Ablauf nicht von vorn beginnt.
+var rc=document.createElement('style');rc.textContent='body:has(.x-panel) #x-win,body:has(.x-panel) #x-tie,body:has(.x-panel) #x-fin{visibility:hidden}';document.head.appendChild(rc);
+function auswertungZu(){$$('.x-panel,#x-win').forEach(function(x){x.remove()})}
+function leiste(o,aktiv){
+ var n=document.createElement('div');n.className='x-nav';n.style.cssText='margin-bottom:3vh';
+ [['x-win','🏆 Siegerehrung',ceremony],['x-rueck','📋 Rückblick',recap],['x-stat','📊 Statistik',stats],['','✖ Schließen',auswertungZu]].forEach(function(r){
+  var b=document.createElement('button'),an=r[0]===aktiv;b.textContent=r[1];
+  b.style.cssText='margin:0 .5vw;padding:8px 20px;cursor:pointer;border:2px solid var(--card-line);border-radius:10px;font:2.2vh var(--font);background:'+(an?'var(--hl-bg);color:var(--hl-fg);font-weight:bold':'var(--card);color:var(--fg)');
+  if(an)b.setAttribute('aria-current','page');
+  b.addEventListener('click',function(e){e.stopPropagation();if(!an)r[2]()});n.appendChild(b);
+ });
+ o.insertBefore(n,o.firstChild);
+}
 // bildschirmfüllende Auswertung; ein zweiter Aufruf schließt sie, eine andere ersetzt sie
 function panel(id,titel){
  var alt=document.querySelector('.x-panel'),gleich=alt&&alt.id===id;if(alt)alt.remove();
@@ -264,11 +276,10 @@ function panel(id,titel){
  var o=document.createElement('div');o.id=id;o.className='x-panel';
  o.style.cssText='position:fixed;inset:0;z-index:3550;background:var(--ov-bg);color:var(--fg);overflow:auto;text-align:center;font-family:var(--font);padding:3vh 6vw;font-size:2.4vh';
  o.add=function(tag,text,css){var d=document.createElement(tag);d.textContent=text;d.style.cssText=css||'';o.appendChild(d);return d};
- o.add('div',titel,'font:bold 5vh var(--font)');
+ leiste(o,id);o.add('div',titel,'font:bold 5vh var(--font)');
  o.addEventListener('click',function(e){e.stopPropagation()});
  document.body.appendChild(o);return o;
 }
-function fertig(o){o.add('button','✖ Schließen','margin:3vh;padding:8px 20px;cursor:pointer').addEventListener('click',function(){o.remove()})}
 function recap(){
  var o=panel('x-rueck','📋 Rückblick');if(!o)return;var add=o.add;
  var names=teams().map(nam),ids=protokoll.map(function(p){return p.feld});
@@ -284,7 +295,6 @@ function recap(){
    return p.art==='plus'?'✓ '+names[p.team]+' +'+p.wert:p.art==='minus'?'✗ '+names[p.team]+' −'+Math.abs(p.wert):p.art==='klau'?'🔁 '+names[p.team]+' klaut '+p.wert:''}).filter(Boolean);
   add('div',wer.join('   ·   ')||'Keine Punkte vergeben.','opacity:.8;margin-top:.5vh');
  });
- fertig(o);
 }
 // Linienfarben, auch bei Farbschwäche unterscheidbar; ab dem 7. Team gestrichelt
 var FARBEN=['#e69f00','#56b4e9','#009e73','#d55e00','#cc79a7','#0072b2'];
@@ -292,7 +302,7 @@ function stats(){
  var o=panel('x-stat','📊 Statistik');if(!o)return;
  var t=teams(),names=t.map(nam),cats=$$('.cat-cell').map(function(c){return c.textContent});
  var reihe=protokoll.map(function(p){return p.vor}).concat([t.map(num)]);
- if(!protokoll.length){o.add('p','Noch keine Punkte vergeben.');fertig(o);return}
+ if(!protokoll.length){o.add('p','Noch keine Punkte vergeben.');return}
  var werte=names.map(function(x,i){var alt=0;return reihe.map(function(v){return alt=v[i]!==undefined?v[i]:alt})});
  var alle=[].concat.apply([0],werte),min=Math.min.apply(null,alle),max=Math.max.apply(null,alle.concat(min+1));
  var X=function(k){return 60+k*520/(reihe.length-1)},Y=function(v){return 280-(v-min)*260/(max-min)};
@@ -310,7 +320,6 @@ function stats(){
   var best=Object.keys(summe).sort(function(x,y){return summe[y]-summe[x]})[0];
   zeile('td',[name,num(t[i]),zahl('plus'),zahl('minus'),mine.reduce(function(s,p){return s+(p.art==='klau'?p.wert:0)},0),best?best+' (+'+summe[best]+')':'–'],FARBEN[i%6]);
  });
- fertig(o);
 }
 var wb=document.createElement('button');
 wb.id='win-btn';wb.className='side-btn';wb.textContent='🏆 Siegerehrung';
@@ -323,7 +332,7 @@ setInterval(function(){
 },250);
 function xdo(a,i){
  var t=teams()[i];
- if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='recap')recap();else if(a==='stats')stats();else if(a==='fin')finStart();else if(a==='fclose')finClose();else if(a==='fnext'){if(fin)finNext()}else if(a==='fyes'||a==='fno')finScore(i,a==='fyes'?1:-1);else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
+ if(a==='undo')undo();else if(a==='win')ceremony();else if(a==='zu'){auswertungZu();var u=document.getElementById('x-intro');if(u)u.remove()}else if(a==='recap')recap();else if(a==='stats')stats();else if(a==='fin')finStart();else if(a==='fclose')finClose();else if(a==='fnext'){if(fin)finNext()}else if(a==='fyes'||a==='fno')finScore(i,a==='fyes'?1:-1);else if(a==='xon'){xOn=!xOn;if(!xOn){stealOn=false;thief=null}}
  else if(a==='xshow'){var v=document.getElementById('x-intro');if(v)v.remove();else intro(false)}
  else if(a.indexOf('dbl')===0)setDbl(a.slice(3));
  else if(a==='nosteal'){stealOn=false;thief=null}
@@ -405,6 +414,8 @@ function tieSolve(){
  tieShow();fanfare();
 }
 // Schnittstelle für das Quizmaster-Fenster (quizmaster.js): lesen und Aktionen auslösen
+// was im Spielfenster gerade über dem Spielfeld liegt, benannt wie die Aktion, die es öffnet
+function ansicht(){var p=document.querySelector('.x-panel');return p?(p.id==='x-rueck'?'recap':'stats'):document.getElementById('x-win')?'win':document.getElementById('x-intro')?'xshow':''}
 function activeCell(){return modal.is_open?document.querySelector('.active-question'):null}
 function solutionShown(){var q=document.querySelector('#question-modal .modal-inner .question');return !!(modal.is_open&&q&&q.style.display==='block')}
 function state(){
@@ -412,6 +423,7 @@ function state(){
  var menu=inMenu(),list=menu?[]:teams(),act=activeCell();
  return{menu:menu,cell:act&&act.id,shown:solutionShown(),gate:!!gate,ver:ver,timer:!!(act&&total),running:running,rolling:!!roller,picked:!!picked,
   values:[pointsFor(false),pointsFor(true)],
+  ansicht:ansicht(),punkte:protokoll.length>0,gespielt:!menu&&played(),offen:!menu&&openCells().length>0,timerNeu:!running&&left===total*1000,
   auf:stufenFeld()&&!solutionShown()?{art:stufenFeld().getAttribute('data-art'),n:stufe(stufenFeld()),max:STUFEN}:null,
   wahl:!!wahlFeld(),halb:halbiert(),
   media:medien().map(function(m){return{video:m.tagName==='VIDEO',solution:!!m.closest('.question'),playing:!m.paused&&!m.ended}}),

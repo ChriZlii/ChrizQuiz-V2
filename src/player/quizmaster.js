@@ -7,26 +7,30 @@ function esc(t){var d=document.createElement('div');d.textContent=t;return d.inn
 function join(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1]}
 function button(action,label,i,attrs){return'<button data-a="'+action+'"'+(i==null?'':' data-i="'+i+'"')+(attrs||'')+'>'+label+'</button>'}
 
+// gesperrt mit Grund als Tooltip; ohne Grund bedienbar
+function lock(grund){return grund?' disabled title="'+grund+'"':''}
+// Grund, der alles sperrt, was die offene Frage oder eine laufende Sonderrunde stören würde
+function belegt(s){return s.fin?'Das Finale läuft':s.tie?'Die Stichfrage läuft':s.cell?'Eine Frage ist offen':/^(win|recap|stats)$/.test(s.ansicht)?'Erst die offene Ansicht schließen':''}
 function teamsView(s){
- var x=s.x;
+ var x=s.x,zu=lock(s.fin?'Das Finale läuft':s.tie?'Die Stichfrage läuft':s.cell?'':'Keine Frage offen');
  return s.teams.map(function(t,i){
   var joker='';
   if(x.steal)joker=x.thief>=0&&x.thief!==i&&!(parseInt(t.points,10)>0)?'<div class="joker">keine Punkte</div>':'<div class="joker">'+button('steal',x.thief<0?'klaut':x.thief===i?'klaut ✓':'beklauen',i,x.thief===i?' class="on"':'')+'</div>';
   var field=function(f){return'<div class="'+f+'" contenteditable="true" data-f="'+f+'" data-i="'+i+'">'+esc(t[f])+'</div>'};
-  return'<div class="team">'+field('name')+field('points')+'<div class="pm"><span class="plus" data-a="plus" data-i="'+i+'">+'+s.values[0]+'</span><span class="minus" data-a="minus" data-i="'+i+'">−'+s.values[1]+'</span></div>'+joker+(s.wahl?'<div class="joker">'+button('fifty',t.fifty?'50:50 benutzt':'50:50',i,t.fifty||s.halb?' disabled':'')+'</div>':'')+'</div>';
+  return'<div class="team">'+field('name')+field('points')+'<div class="pm">'+button('plus','+'+s.values[0],i,' class="plus"'+zu)+button('minus','−'+s.values[1],i,' class="minus"'+zu)+'</div>'+joker+(s.wahl?'<div class="joker">'+button('fifty',t.fifty?'50:50 benutzt':'50:50',i,lock(t.fifty?'Schon benutzt':s.halb?'Schon halbiert':s.gate?'Erst die Einblendung wegklicken':''))+'</div>':'')+'</div>';
  }).join('');
 }
 function questionView(s){
  if(s.menu)return'<h2>Starte im Hauptfenster zuerst das Spiel.</h2>';
  var q=game.question();
- if(!q)return'<h2>Keine Frage offen. Klick unten auf ein Feld.</h2>'+button('roll','🎲 Zufall',null,s.rolling?' disabled':'')+(s.picked?' '+button('openpick','Gewählte Frage öffnen'):'');
+ if(!q)return'<h2>Keine Frage offen. Klick unten auf ein Feld.</h2>'+button('roll','🎲 Zufall',null,lock(belegt(s)||(s.rolling?'Läuft schon':s.offen?'':'Alle Fragen gespielt')))+(s.picked?' '+button('openpick','Gewählte Frage öffnen',null,lock(belegt(s))):'');
  return'<h2>'+esc(q.title)+'</h2>'
   +(s.gate?'<p>'+button('gate','▶ Einblendung wegklicken und starten',null,' class="on"')+'</p>':'')
-  +(s.timer?'<p><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu')+'</p>':'')
+  +(s.timer?'<p><b id="tm"></b><button id="tgo" data-a="tstart">'+(s.running?'⏸ Timer stoppen (T)':'▶ Timer starten (T)')+'</button> '+button('treset','↺ Neu',null,lock(s.timerNeu?'Der Timer ist unberührt':''))+'</p>':'')
   +(s.auf?stufenKnoepfe(s.auf):'')
   +s.media.map(function(m,i){return'<p>'+button('media',(m.playing?'⏸ ':'▶ ')+(m.video?'Video':'Ton')+(m.solution?' (Lösung)':' (Frage)'),i)+' '+button('rewind','↺ Von vorn',i)+'</p>'}).join('')
   +'<div class="two"><div><b>Frage</b>'+q.front+'</div><div class="sol"><b>Lösung</b>'+q.back+'</div></div>'
-  +'<p>'+button('reveal','Lösung aufdecken (Leertaste)',null,s.shown?' disabled':'')+' '+button('close','Frage schließen (Esc)')+'</p>';
+  +'<p>'+button('reveal','Lösung aufdecken (Leertaste)',null,lock(s.shown?'Schon aufgedeckt':''))+' '+button('close','Frage schließen (Esc)')+'</p>';
 }
 function finView(s){
  var f=s.fin;if(!f)return'';
@@ -40,22 +44,28 @@ function finView(s){
 }
 function tieView(s){
  var t=s.tie;
- if(!t)return s.ties.map(function(g,k){return'<div class="tie">⚖ Gleichstand ('+g.points+'): <b>'+esc(join(g.names))+'</b> '+button('tie','Stichfrage starten',k)+'</div>'}).join('');
+ if(!t)return s.ties.map(function(g,k){return'<div class="tie">⚖ Gleichstand ('+g.points+'): <b>'+esc(join(g.names))+'</b> '+button('tie','Stichfrage starten',k,lock(belegt(s)))+'</div>'}).join('');
  var body=t.winners?'<p>Gewonnen: <b>'+esc(join(t.winners))+'</b></p>'
   :t.names.map(function(n,i){return'<p class="guess">'+esc(n)+'<br><input data-f="guess" data-i="'+i+'" value="'+esc(t.guesses[i])+'" inputmode="decimal"></p>'}).join('')+(t.warn?'<p class="warn">'+esc(t.warn)+'</p>':'')+'<br>'+button('tsolve','Auflösen')+' '+button('tnext','Andere Frage')+' ';
  return'<div class="tie"><b>⚖ Stichfrage</b><p>'+esc(t.q)+'<br>Lösung (nur für dich): <b>'+esc(t.a)+'</b></p>'+body+button('tclose',t.winners?'Zurück zum Spiel':'Abbrechen')+'</div>';
 }
+// Umschalter für das, was im Spielfenster zu sehen ist: der aktive trägt ✓
+function sicht(s,a,label,grund){var an=s.ansicht===a;return button(a,(an?'✓ ':'')+label,null,(an?' class="on" aria-pressed="true"':'')+lock(an?'':grund))}
+// abseits der übrigen Knöpfe, damit er nicht versehentlich gedrückt wird
+function undoView(s){return s.menu?'':'<div class="undo">'+button('undo','↶ Punkte zurück',null,lock(s.punkte?'':'Noch keine Punkte vergeben'))+'</div>'}
 function toolsView(s){
  if(s.menu)return'';
  var x=s.x,d=s.dbl;
- var dbl='<p id="dbl"><b>✖2 Doppelte Punkte:</b> '+[['auto','Automatik (letzte '+d.n+')'],['on','Immer an'],['off','Aus']].map(function(m){return button('dbl'+m[0],m[1],null,d.mode===m[0]?' class="on"':'')}).join(' ')+' '+d.text+'</p>';
+ var dbl='<p id="dbl"><b>✖2 Doppelte Punkte:</b> '+[['auto','Automatik (letzte '+d.n+')'],['on','Immer an'],['off','Aus']].map(function(m){return button('dbl'+m[0],m[1],null,(d.mode===m[0]?' class="on"':'')+lock(m[0]==='auto'&&!d.n?'In diesem Quiz nicht vorgesehen':''))}).join(' ')+' '+d.text+'</p>';
  var steal='';
  if(x.steal)steal=' <b>'+(!s.teams.some(function(t,i){return i!==x.thief&&parseInt(t.points,10)>0})?'Niemand sonst hat Punkte. Es kann nichts geklaut werden.':x.thief>=0?'Bei wem wird geklaut?':'Wer darf bis zu '+x.amount+' Punkte klauen?')+'</b> '+button('nosteal','Niemand klaut');
- return dbl+'<p>'+button('undo','↶ Punkte zurück')+' '+button('win','🏆 Siegerehrung')+' '+button('recap','📋 Rückblick')+' '+button('stats','📊 Statistik')+' '+(s.hatFin&&!s.fin?button('fin','🏁 Finale')+' ':'')+button('xshow','🎁 Überraschungen zeigen')+' '+button('xon','🎁 Überraschungen: '+(x.on?'an':'aus'))+steal+'</p>';
+ var frage=s.cell?'Eine Frage ist offen':'';
+ var ansicht='<p id="ansicht"><b>Im Spielfenster:</b> '+sicht(s,'win','🏆 Siegerehrung',frage)+' '+sicht(s,'recap','📋 Rückblick',frage||(s.gespielt?'':'Noch nichts gespielt'))+' '+sicht(s,'stats','📊 Statistik',frage||(s.punkte?'':'Noch keine Punkte vergeben'))+' '+sicht(s,'xshow','🎁 Überraschungen zeigen',x.on?'':'Überraschungen sind aus')+' '+button('zu','✖ Schließen',null,lock(s.ansicht?'':'Es ist nichts geöffnet'))+'</p>';
+ return dbl+ansicht+'<p>'+(s.hatFin&&!s.fin?button('fin','🏁 Finale',null,lock(belegt(s)))+' ':'')+button('xon','🎁 Überraschungen: '+(x.on?'an':'aus'))+steal+'</p>';
 }
-function boardView(){
- var b=game.board(),n=0;
- return'<table><tr>'+b.cats.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr>'+b.rows.map(function(r){return'<tr>'+r.map(function(c){return'<td data-a="cell" data-i="'+(n++)+'" class="'+c.cls+'"><b>'+(c.star?'★ ':'')+esc(c.points)+'</b><br>'+esc(c.text)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+function boardView(s){
+ var b=game.board(),n=0,zu=belegt(s);
+ return'<table'+(zu?' class="lock" title="'+zu+'"':'')+'><tr>'+b.cats.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr>'+b.rows.map(function(r){return'<tr>'+r.map(function(c){return'<td'+(zu?'':' data-a="cell" data-i="'+n+'"')+(n++,'')+' class="'+c.cls+'"><b>'+(c.star?'★ ':'')+esc(c.points)+'</b><br>'+esc(c.text)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
 }
 function draw(){
  if(!w||w.closed){clearInterval(timer);timer=null;return}
@@ -66,7 +76,7 @@ function draw(){
  var s=game.state(),key=JSON.stringify(s);
  if(key!==sig){
   sig=key;
-  var root=w.document.getElementById('root'),html='<div class="teams">'+teamsView(s)+'</div><div id="now">'+questionView(s)+'</div>'+finView(s)+tieView(s)+toolsView(s)+boardView();
+  var root=w.document.getElementById('root'),html='<div class="teams">'+teamsView(s)+'</div>'+undoView(s)+'<div id="now">'+questionView(s)+'</div>'+finView(s)+tieView(s)+toolsView(s)+boardView(s);
   if(root.x!==html){root.innerHTML=html;root.x=html}
  }
  clock();
