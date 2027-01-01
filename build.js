@@ -13,7 +13,7 @@ function build() {
   const out = path.join(__dirname, 'dist');
   fs.mkdirSync(out, { recursive: true });
   const parts = {
-    CSS: read('editor/editor.css'),
+    CSS: read('player/theme.css') + read('editor/editor.css'),
     ICONS: inline(read('shared/icons.js')),
     DATA: 'window.PLAYER_JS=' + json(player()) + ';\nwindow.DEMO=' + json(JSON.parse(read('demo.json'))) + ';',
     STORE: inline(read('editor/store.js')),

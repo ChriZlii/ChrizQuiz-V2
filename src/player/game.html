@@ -12,10 +12,10 @@
         </div>
 
         <div id="teams">
-            <a role="button" class="menu-picker" href="javascript:backToMenu('menu')" aria-label="Zum Startmenü">
+            <div id="knoepfe"><a role="button" class="menu-picker" href="javascript:backToMenu('menu')" aria-label="Zum Startmenü">
                 Menü
-            </a>
-            <div style="display:flex; margin-left:auto; margin-right:auto; overflow:auto;">
+            </a></div>
+            <div id="spieler">
 
                     <div class="team" style="display:none">
                         <div class="name" role="textbox" contenteditable="true">Spieler 1</div>
@@ -53,6 +53,7 @@
                     <option id="last-option" value="more">Andere Anzahl</option>
                 </select>
                 <input class="submit" type="button" id="submit" value="Start" onclick="game.init()" />
+                <input class="submit" type="button" id="submit-qm" value="Start mit Quizmaster" />
                 <span id="reset-all">
                     <input type="button" id="re-init" value="Neu starten" />
                 </span>

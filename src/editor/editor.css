@@ -1,18 +1,28 @@
-*{box-sizing:border-box}body{margin:0;background:#2b3599;color:#fff;font-family:Verdana,sans-serif}
-#bar{background:#ebebf5;color:#222;margin:0 8px;padding:10px 14px;font-size:14px}
-#bar .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
-button{font:14px Verdana,sans-serif;padding:5px 10px;cursor:pointer}button:disabled{cursor:default}
-#status{font-size:12px;color:#555}
-#title{display:block;width:calc(100% - 28px);margin:18px 14px 40px;background:#5c66cc;border:0;color:#fff;text-align:center;font:36px Verdana,sans-serif;padding:10px}
-input::placeholder,.cat:empty:before{color:#aab0e6}
-#grid{display:grid;gap:3px;padding:0 50px 80px 10px}
-.pts{width:100%;background:none;border:0;border-bottom:2px solid #000;color:#fff;align-self:center;font:14px Verdana}
-.cat{text-align:center;font-size:18px;padding:6px;align-self:end;outline:0;min-width:0}.cat:empty:before{content:"Kategorie eingeben"}
-.cell{position:relative;border:3px solid #000;height:110px;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0}
-.cell:hover{border-color:#ff0}.cell .inner{overflow:hidden;max-height:100%;width:100%;text-align:center;font-size:14px;padding:2px 6px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg) var(--bg2) fixed;color:var(--fg);font-family:var(--font)}
+button{font:14px var(--font);padding:5px 10px;cursor:pointer}button:disabled{cursor:default}
+#bar{position:sticky;top:0;z-index:4;background:var(--card);border-bottom:1px solid var(--card-line);box-shadow:var(--shadow);padding:10px 16px;font-size:14px}
+#bar .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}#bar .row+.row{margin-top:8px}
+#bar .gruppe{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}#bar .rechts{margin-left:auto}
+#bar button,#bar select,#bar input{font:14px var(--font);background:var(--bg);color:var(--fg);border:1px solid var(--card-line);border-radius:8px;padding:7px 12px}
+#bar button:hover:not(:disabled){border-color:var(--accent);background:var(--card-hover)}#bar button:disabled{opacity:.4}
+#bar button.haupt{background:var(--hl-bg);color:var(--hl-fg);border-color:var(--hl-bg);font-weight:700}#bar button.haupt:hover{background:var(--hl-bg);filter:brightness(1.1)}
+#bar input{width:84px;margin:0 4px}
+#status{font-size:12px;color:var(--muted)}
+#hinweis{margin:10px 16px 0;text-align:center;font-size:13px;color:var(--muted)}
+#title{display:block;width:min(900px,calc(100% - 32px));margin:14px auto 24px;background:transparent;border:0;border-bottom:2px solid var(--card-line);color:var(--fg);text-align:center;font:700 34px var(--font);padding:8px;text-shadow:var(--glow)}
+#title:focus{outline:0;border-color:var(--accent)}
+input::placeholder,.cat:empty:before{color:var(--muted);opacity:.7}
+#grid{display:grid;gap:8px;padding:0 50px 30px 10px}
+#sonder{display:grid;grid-template-columns:1fr 2fr;gap:32px;margin:0 50px 0 68px;padding:24px 0 80px;border-top:2px solid var(--card-line)}#sonder h2{margin:0;font-size:22px}#sonder p{margin:4px 0 12px;color:var(--muted);font-size:14px}
+#fin{display:grid;gap:8px}#fin .cell{height:232px}#fin .cell .inner{font-size:18px}#ties{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#ties .cell{height:92px}
+.pts{width:100%;background:none;border:0;border-bottom:2px solid var(--card-line);color:var(--points);align-self:center;text-align:center;font:700 16px var(--font)}
+.cat{text-align:center;font-weight:700;font-size:17px;padding:10px 6px;align-self:stretch;outline:0;min-width:0;background:var(--cat-bg);color:var(--cat-fg);border-radius:10px}.cat:empty:before{content:"Kategorie eingeben";color:var(--cat-fg)}
+.cell{position:relative;background:var(--card);border:2px solid var(--card-line);border-radius:12px;height:112px;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0;transition:border-color .15s,background-color .15s}
+.cell:hover{border-color:var(--accent);background:var(--card-hover)}.cell .inner{overflow:hidden;max-height:100%;width:100%;text-align:center;font-size:14px;padding:2px 6px}
 .cell .inner p{margin:2px}.cell img{max-height:80px;max-width:100%}.cell video,.cell audio{max-width:100%;max-height:80px}
-.cell .empty{color:#6971c4;font-size:24px}.cell .del{position:absolute;right:2px;top:2px;display:none;padding:0 5px}.cell:hover .del{display:block}
-.tools{display:flex;justify-content:center;gap:4px;opacity:.25}.tools:hover{opacity:1}.tools button{background:#ff0;border:0;padding:3px 7px}
+.schilder{position:absolute;left:6px;top:6px;right:34px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}.schild{background:var(--joker);color:var(--joker-fg);border-radius:999px;padding:1px 8px;font:bold 12px var(--font);pointer-events:auto}.cell:has(.schild) .inner{padding-top:24px}
+.cell .empty{color:var(--muted);font-size:24px}.cell .del{position:absolute;right:4px;top:4px;display:none;padding:0 5px}.cell:hover .del{display:block}
+.tools{display:flex;justify-content:center;gap:4px;opacity:.35}.tools:hover{opacity:1}.tools button{background:var(--card);color:var(--fg);border:1px solid var(--card-line);border-radius:6px;padding:3px 7px}
 .side{flex-direction:column;align-items:flex-start}
 .zoom{width:100%;height:70px;overflow:hidden}.zoom img{width:100%;height:100%;max-height:none;object-fit:cover}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:5}
@@ -29,7 +39,16 @@ input::placeholder,.cat:empty:before{color:#aab0e6}
 #modal .col{display:flex;flex-direction:column}
 #modal .ed,#modal .src{flex:1;height:auto;min-height:200px}
 #modal .ed img,#modal .ed video{max-height:55vh;object-fit:contain}
-#modal .ed audio{vertical-align:middle;max-width:60%}#modal .ed .spd input{width:3.5em;text-align:center;font:inherit;padding:3px}#modal .ed .spd{vertical-align:middle;margin:0 6px;font:14px Verdana,sans-serif;padding:5px 8px;cursor:pointer}
+/* jeder Ton ein Kasten: oben Name, Tempo und Duplikat, darunter der Player */
+#modal .ed p:has(> audio){border:1px solid #ccc;border-radius:8px;background:#f6f6f8;padding:8px 10px;margin:8px 0}
+#modal .ed audio{display:block;width:100%;height:40px}
+#modal .ed .spd{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px;font:14px Verdana,sans-serif}
+#modal .ed .spd label{display:flex;align-items:center;gap:6px;white-space:nowrap}#modal .ed .spd label:first-child{flex:1 1 150px}
+#modal .ed .spd input{width:3.5em;text-align:center;font:inherit;padding:3px 6px}#modal .ed .spd .tonname{flex:1;width:6em;min-width:0;text-align:left}#modal .ed .spd .tonname::placeholder{color:#6b6b76}
+#modal .ed .spd button{margin-left:auto;font:inherit;padding:4px 8px;cursor:pointer}
+/* Trennlinie zwischen Frage und Antwort */
+#modal .cols{flex-wrap:nowrap;gap:0}#modal .col{flex:var(--links,50) 1 0;min-width:0}#teiler ~ .col{flex-grow:var(--rechts,50)!important}
+#teiler{flex:none;width:16px;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}#teiler::before{content:"";width:4px;height:60px;border-radius:2px;background:#aaa}#teiler:hover::before,#teiler:focus-visible::before{background:#2a3698;height:100px}
 #modal .ed .zoom{position:relative;width:42vw;max-width:100%;height:31.5vh;margin:auto;overflow:hidden;cursor:grab}
 #modal .ed .zoom::after{content:"Ziehen: Ausschnitt verschieben · Mausrad: Zoom";position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font:12px/1.8 Verdana,sans-serif;text-align:center;pointer-events:none}
 #modal .ed .zoom img{width:100%;height:100%;max-height:none;object-fit:cover}
@@ -41,4 +60,4 @@ input::placeholder,.cat:empty:before{color:#aab0e6}
 .foot{display:flex;justify-content:space-between;gap:10px;padding:10px;border-top:1px solid #ccc}#fMc label{display:flex;gap:6px;margin-top:6px}#fMc .fO{flex:1;min-width:0}
 #fHin input{display:block;width:100%;box-sizing:border-box;margin-top:6px}
 #ok{background:#2a3698;color:#fff;border:0;border-radius:4px;padding:8px 28px;font-weight:bold}
-@media(max-width:900px){#modal .work{flex-direction:column;overflow:auto}#modal .cols{flex:none}.opts{width:auto;overflow:visible;padding-left:10px}}
+@media(max-width:900px){#teiler{display:none}#modal .cols{flex-wrap:wrap;gap:14px}#modal .col,#teiler ~ .col{flex:1 1 300px!important}#modal .work{flex-direction:column;overflow:auto}#modal .cols{flex:none}.opts{width:auto;overflow:visible;padding-left:10px}}

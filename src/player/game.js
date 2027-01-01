@@ -25,6 +25,12 @@ function shrink_in_place(el, max, min){
     el.style.fontSize = lo + "px";
 }
 
+/* es läuft immer nur ein Ton oder Video, auch wenn eine Frage mehrere hat */
+["play", "pause", "ended"].forEach(function(n){ document.addEventListener(n, function(e){ if(e.target.classList){ e.target.classList.toggle("laeuft", n === "play"); } }, true); });
+document.addEventListener("play", function(e){
+    [].forEach.call(document.querySelectorAll("audio, video"), function(m){ if(m !== e.target){ m.pause(); } });
+}, true);
+
 /* Punktänderung groß über dem Team, damit man sie auch in der Übertragung sieht */
 function showDelta(team, val){
     if(team.delta){ team.delta.remove(); }
@@ -32,23 +38,28 @@ function showDelta(team, val){
     var r = team.getBoundingClientRect(), d = team.delta = document.createElement("div");
     d.className = val < 0 ? "delta minus" : "delta";
     d.textContent = (val > 0 ? "+" : "") + val;
+    /* über dem Namen und genau so breit wie die Kachel, so überlappt nichts */
     d.style.left = r.left + r.width / 2 + "px";
-    d.style.bottom = window.innerHeight - r.top + "px";
+    d.style.bottom = window.innerHeight - r.top + 4 + "px";
+    d.style.width = r.width + "px";
+    d.style.fontSize = Math.max(20, Math.min(window.innerHeight * .07, r.width / (d.textContent.length * .65))) + "px";
     document.body.appendChild(d);
     setTimeout(function(){ d.remove(); }, 2200);
 }
 
 /* was ein Klick auf Plus bzw. Minus gerade wert ist: 100 am Brett, sonst der Wert der offenen Frage */
+var TEILEN = 1; // Auswahl- und Schätzfrage: So viele Teams haben gewonnen und teilen sich den Wert, nur beim Auswerten größer als 1
 function pointsFor(minus){
     var question = modal.is_open && document.querySelector(".active-question");
     if(!question){ return 100; }
     var val = parseInt(question.querySelector(".cell-inner").innerText, 10);
-    if(question.getAttribute("data-art") === "hinweise"){ val = Math.round(val * (STUFEN - Math.max(0, stufe(question) - 1)) / STUFEN); }
+    // ohne Hinweis 100 %, jeder der vier Hinweise kostet 20 %: 80, 60, 40, 20
+    if(question.getAttribute("data-art") === "hinweise"){ val = Math.round(val * (STUFEN + 1 - stufe(question)) / (STUFEN + 1)); }
     var doubled = question.hasAttribute("data-double");
     var surprise = question.getAttribute("data-x") === "dbl" && question.hasAttribute("data-xused");
     if(doubled){ val *= 2; }
     if(!minus && surprise){ val = doubled ? val / 2 * 3 : val * 2; }
-    return minus ? Math.round(val / 2) : val;
+    return minus ? Math.round(val / 2) : Math.round(val / TEILEN);
 }
 
 /* Punkteprotokoll: jede Änderung mit den Ständen davor. Trägt "Punkte zurück", wird mit dem Spielstand gespeichert. */
@@ -134,20 +145,169 @@ var modal = {}
             }
         }
 
+/* Bilder und Videos der offenen Frage so groß wie möglich zeigen: Sie füllen den Platz, den der Text lässt.
+   Mit "fest" bekommen alle genau diese Höhe, das braucht die Schriftanpassung beim Öffnen. */
+function bilderEinpassen(fest){
+    var inner = document.querySelector("#question-modal .modal-inner");
+    if(!inner || !inner.clientHeight) return;
+    var platz = function(e){ var k = e.closest(".answer, .question"), s = getComputedStyle(k); return k.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); };
+    var alle = [].filter.call(inner.querySelectorAll("img, video, iframe, .zoom"), function(e){ return !e.parentElement.closest(".zoom"); });
+    if(!alle.length) return;
+    var maße = alle.map(function(e){
+        if(e.matches(".zoom")) return {v: 60 * window.innerWidth / (45 * window.innerHeight), max: Infinity};
+        if(e.matches("iframe")) return {v: (+e.getAttribute("width") / +e.getAttribute("height")) || 16 / 9, max: Infinity};
+        var w = e.naturalWidth || e.videoWidth, h = e.naturalHeight || e.videoHeight;
+        return w && h ? {v: w / h, max: h * 2} : null; // kleine Bilder höchstens doppelt so groß, sonst werden sie matschig
+    });
+    var breit = alle.map(platz);
+    function setze(hoehe){
+        alle.forEach(function(e, i){
+            var m = maße[i];
+            if(!m || breit[i] <= 0) return; // noch nicht geladen, danach wird neu eingepasst
+            var h = Math.min(hoehe, m.max, breit[i] / m.v);
+            e.style.setProperty("max-width", "none", "important");
+            e.style.setProperty("max-height", "none", "important");
+            e.style.setProperty("height", h + "px", "important");
+            e.style.setProperty("width", h * m.v + "px", "important");
+        });
+    }
+    if(fest) return setze(fest);
+    var klein = window.innerHeight * .12, h = inner.clientHeight;
+    for(setze(h); h > klein && inner.scrollHeight > inner.clientHeight; ) setze(h = Math.max(klein, h - window.innerHeight * .01));
+}
+/* Endgültige Schriftgröße mit allem, was zur Frage gehört. Nur wenn es auch mit kleinen Bildern nicht passt, wird sie kleiner;
+   eine lange Lösung verkleinert zuerst nur sich selbst. */
+function schriftEinpassen(inner){
+    var q = inner.querySelector(".question"), vh = window.innerHeight, gross = Math.round(vh * (inner.querySelector(".answer :is(" + NACHHER + ")") && frageText(inner) ? .06 : FRAGE_GROSS));
+    var n = inner.querySelectorAll(".answer :is(img, video, iframe)").length, alle = inner.querySelectorAll("img, video, iframe").length;
+    var zuHoch = function(){ return inner.scrollHeight > inner.clientHeight || inner.scrollWidth > inner.clientWidth; };
+    q.style.fontSize = "";
+    q.style.display = "none";
+    bilderEinpassen(vh * (n > 1 ? .36 / n : .25));
+    shrink_in_place(inner, gross, 24);
+    q.style.display = "block";
+    bilderEinpassen(vh * (alle === 1 ? .14 : n && alle > n ? .5 / alle : .28 / alle)); // Bild in Frage und Lösung: beide stehen nebeneinander
+    var px = parseFloat(inner.style.fontSize);
+    while(zuHoch() && px > 24) q.style.fontSize = --px + "px";
+    if(zuHoch()){
+        q.style.fontSize = "";
+        shrink_in_place(inner, parseFloat(inner.style.fontSize), 24);
+    }
+    q.style.display = "none";
+}
+/* Jede Frage steht beim Öffnen allein und gleich groß in der Mitte. Kommt noch etwas dazu (Bild, Ton, Video, Auswahl),
+   fährt sie nach zwei Sekunden hoch und wird dabei so klein, dass alles darunter passt. Bei Hinweisen erst mit dem ersten.
+   Solange eine Tafel davor steht, läuft die Zeit nicht. */
+var VORAB = 2000, FRAGE_GROSS = .085, vorabUhr, NACHHER = "img, video, audio, iframe, .zoom, .medienr, .wahl, .hints";
+function frageText(inner){
+    var t = inner.querySelector(".answer").cloneNode(true);
+    [].forEach.call(t.querySelectorAll(NACHHER + ", .sch-hinweis"), function(e){ e.remove(); });
+    return t.textContent.trim();
+}
+// Text, der mit einem Bild im selben Absatz steht, bekommt ein eigenes Element, damit er allein stehen und hochfahren kann
+function textTrennen(a){
+    [a].concat([].filter.call(a.querySelectorAll("p, div"), function(p){ return !p.closest(".zoom") && p.querySelector(":scope > :is(img, video, iframe)"); })).forEach(function(p){
+        var lauf = [];
+        var ende = function(){
+            if(lauf.some(function(n){ return n.textContent.trim(); })){
+                var s = document.createElement("span");
+                s.className = "textteil";
+                lauf[0].before(s);
+                lauf.forEach(function(n){ s.appendChild(n); });
+            }
+            lauf = [];
+        };
+        [].slice.call(p.childNodes).forEach(function(n){
+            var block = n.nodeType === 1 && (n.matches("p, div, ul, ol, h1, h2, h3, h4, table, blockquote, " + NACHHER) || n.querySelector(NACHHER));
+            if(block) ende(); else lauf.push(n);
+        });
+        ende();
+    });
+}
+function vorabStarten(inner){
+    clearInterval(vorabUhr);
+    var uhr = !!inner.querySelector(".answer :is(img, video, audio, iframe, .wahl)");
+    if(!frageText(inner) || !uhr && !inner.querySelector(".answer .hints")) return;
+    inner.passend = inner.style.fontSize;
+    inner.classList.add("vorab");
+    inner.classList.toggle("gleich", uhr);
+    shrink_in_place(inner, Math.round(window.innerHeight * FRAGE_GROSS), 24);
+    if(!uhr) return;
+    var ab = Date.now();
+    vorabUhr = setInterval(function(){
+        if(!modal.is_open) return clearInterval(vorabUhr);
+        if(document.querySelector(".einbl")) ab = Date.now();
+        else if(Date.now() - ab >= VORAB) medienZeigen();
+    }, 100);
+}
+function medienZeigen(){
+    clearInterval(vorabUhr);
+    var inner = document.querySelector("#question-modal .modal-inner.vorab");
+    if(!inner) return;
+    var teile = [].filter.call(inner.querySelectorAll(".answer > *, .answer .textteil"), function(e){ return e.offsetHeight && !e.matches(NACHHER) && !e.querySelector(NACHHER); })
+        .map(function(e){ return {e: e, r: e.getBoundingClientRect()}; });
+    var mal = parseFloat(inner.style.fontSize) / parseFloat(inner.passend);
+    inner.classList.remove("vorab", "gleich");
+    inner.style.fontSize = inner.passend;
+    bilderEinpassen();
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    teile.forEach(function(t){
+        var r = t.e.getBoundingClientRect(), y = "translateY(" + (t.r.top - r.top) + "px)";
+        // bricht der Text kleiner anders um, passt das Schrumpfen nicht genau; dann blendet er beim Hochfahren neu ein
+        var gleich = Math.abs(t.r.height / r.height / mal - 1) < .1;
+        t.e.animate([gleich ? {transformOrigin: "50% 0", transform: y + " scale(" + mal + ")"} : {opacity: 0, transform: y}, {transformOrigin: "50% 0", opacity: 1, transform: "none"}], {duration: 700, easing: "ease-in-out"});
+    });
+    [].forEach.call(inner.querySelectorAll(".answer :is(" + NACHHER + ")"), function(e){
+        if(!e.parentElement.closest(".zoom, .wahl, .hints")) e.animate([{opacity: 0}, {opacity: 1}], {duration: 500, delay: 450, fill: "backwards", easing: "ease-out"});
+    });
+}
+// wer vorher abspielt, will nicht warten
+document.addEventListener("play", function(e){ if(e.target.closest && e.target.closest(".vorab")) medienZeigen(); }, true);
+
+// load und loadedmetadata steigen nicht auf, deshalb schon beim Einfangen
+["load", "loadedmetadata"].forEach(function(art){
+    document.addEventListener(art, function(e){
+        if(e.target.closest && e.target.matches("img, video") && e.target.closest("#question-modal")) bilderEinpassen();
+    }, true);
+});
+
+        /* Namen alle in derselben Größe: so groß, dass kein Wort bricht und höchstens zwei Zeilen entstehen (bei vielen Teams drei) */
+function namenEinpassen(){
+    var leiste = document.getElementById("teams");
+    var namen = [].filter.call(leiste.querySelectorAll(".name"), function(n){ return n.offsetParent; });
+    leiste.classList.toggle("viele", namen.length > 6);
+    namen.forEach(function(n){ n.style.overflowWrap = "normal"; });
+    for(var f = 1; f >= .5; f -= .05){
+        leiste.style.setProperty("--name", f);
+        if(namen.every(function(n){
+            var s = getComputedStyle(n), r = document.createRange(); r.selectNodeContents(n);
+            return n.scrollWidth <= n.clientWidth && r.getBoundingClientRect().height < parseFloat(s.lineHeight) * (namen.length > 6 ? 3.5 : 2.5);
+        })) break;
+    }
+    namen.forEach(function(n){ n.style.overflowWrap = ""; });
+}
+        /* Name, Teamzahl oder Duell ändern die Höhe der Leiste, die Frage muss dann ausweichen */
+new ResizeObserver(function(){ resize(); }).observe(document.getElementById("teams"));
+new MutationObserver(namenEinpassen).observe(document.getElementById("spieler"), {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"]});
+
         /* Kategorien passend verkleinern; die Frage lässt unten Platz für die Spielerleiste */
 function resize(){
+    namenEinpassen();
     var teams = document.getElementById("teams");
     if(teams.offsetHeight){
         document.documentElement.style.setProperty("--teams-h", teams.offsetHeight + "px");
     }
+    bilderEinpassen();
     var cats = document.querySelectorAll(".cat-cell");
     for(var i = 0; i < cats.length; i++){
-        shrink_in_place(cats[i], Math.round(window.innerHeight * .04), 12);
+        shrink_in_place(cats[i], Math.round(window.innerHeight * .028), 11);
     }
 }
 
         ready(function(){
             window.addEventListener("resize", debounce(resize, 100));
+            // die Leiste wird niedriger, wenn das Quizmaster-Fenster ihre Knöpfe übernimmt
+            if(window.ResizeObserver) new ResizeObserver(resize).observe(document.getElementById("teams"));
             resize();
             renderState(initial_state);
             document.getElementById("team-chooser").focus();
@@ -308,6 +468,7 @@ function resize(){
 
             on("click", ".grid-row-questions .grid-cell", function(e){
                 if(this.querySelector(".cell.inert")) return; // leeres Feld: ohne Punktwert würde "+" den Stand zu NaN machen
+                if(game.feldKlick && game.feldKlick(this)) return; // das Finale fragt zuerst die Einsätze ab
                 current_cell = this;
                 modal.show(this);
             });
@@ -324,6 +485,8 @@ function resize(){
 
             function handlePoints(e){
                 var $team = this.closest(".team");
+                // Finale und Stichfrage werten anders als die Felder (extras.js)
+                if(game.sonderPunkte && game.sonderPunkte($team, this.classList.contains("minus"))) return;
                 var $points = $team.querySelectorAll(".points")[0];
                 var points = parseInt($points.innerText, 10);
                 if(isNaN(points)){
@@ -368,7 +531,7 @@ initial_state = {"page": "menu"}
         }
 
         renderState({"page": "game"})
-        document.getElementById("teams").style.display = "flex";
+        document.getElementById("teams").style.display = "grid";
         var teams = document.querySelectorAll("#teams .team");
         for(var i = 0; i < teams.length; i++){
             teams[i].style.display = "none";
@@ -515,6 +678,7 @@ initial_state = {"page": "menu"}
             document.querySelectorAll("#submit")[0].value = "Start"
             document.querySelectorAll("#reset-all")[0].style.display = "none"
         }
+        document.getElementById("submit-qm").value = document.getElementById("submit").value + " mit Quizmaster";
     }
 
     function renderState(state){
@@ -574,7 +738,9 @@ initial_state = {"page": "menu"}
         if(q.style.display == "block"){
             return;
         }
+        medienZeigen();
         q.style.display = "block";
+        bilderEinpassen();
         q.scrollIntoView({block: "nearest", behavior: "smooth"});
         q.focus({preventScroll: true});
 
@@ -631,9 +797,8 @@ initial_state = {"page": "menu"}
 
         var row = cell.getAttribute("data-row");
         var col = cell.getAttribute("data-col");
-        var category = document.querySelectorAll(".grid-row-cats .cat-cell")[col].innerText;
-        var points = cell.querySelectorAll(".cell-inner")[0].innerText;
-        document.querySelectorAll("#question-title")[0].innerText = category + " für " + points
+        document.getElementById("question-title").innerText = cell.getAttribute("data-titel") ||
+            document.querySelectorAll(".grid-row-cats .cat-cell")[col].innerText + " für " + cell.querySelector(".cell-inner").innerText;
 
         var div_modal = document.getElementById('question-modal')
     div_modal.style.display = "flex";
@@ -680,14 +845,20 @@ initial_state = {"page": "menu"}
         trimHTML(document.querySelectorAll('#question-modal .answer')[0]);
         trimHTML(document.querySelectorAll('#question-modal .question')[0]);
 
-        var q = document.querySelectorAll("#question-modal .question")[0];
-        q.style.display = "block";
-        var content = document.querySelectorAll('#question-modal .modal-inner')[0];
-        shrink_in_place(content, Math.round(window.innerHeight * .085), 24);
-        q.style.display = "none";
+        // Auswahlfrage: die richtige Antwort wird nur grün, nichts verschiebt sich. Bild oder Ton in der Lösung erscheinen weiterhin.
+        var richtig = inner.querySelector(".answer .wahl li[data-r]"), loes = inner.querySelector(".question");
+        loes.classList.toggle("nur-gruen", !!richtig && !!richtig.textContent.trim() && !loes.querySelector("img, video, audio, iframe"));
+        // mit den 50:50-Knöpfen ist die Leiste höher, das muss vor dem Messen feststehen
+        document.body.classList.toggle("wahl-offen", cell.getAttribute("data-art") === "mc");
+        var leiste = document.getElementById("teams").offsetHeight;
+        if(leiste) document.documentElement.style.setProperty("--teams-h", leiste + "px");
+        textTrennen(inner.querySelector(".answer"));
+        schriftEinpassen(inner);
         zeigeStufe(cell); // erst nach dem Messen: die Schrift muss für alle Hinweise passen
+        bilderEinpassen();
 
         modal.is_open = true; // flag for the keyboard event
+        vorabStarten(inner);
         document.querySelectorAll(".grid")[0].setAttribute("aria-hidden", "true");
 
     }
