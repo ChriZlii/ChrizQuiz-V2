@@ -1,27 +1,37 @@
 /* Designs: nur Farben, Schrift und Effekte. Das Layout darunter ist für alle gleich. */
 :root {
-  --bg: #0f1221; --bg2: radial-gradient(120% 90% at 50% 0%, #252c52 0%, #0f1221 70%);
-  --fg: #f4f6ff; --muted: #b4bbdc; --card: #222a4d; --card-hover: #2f3a6b; --card-line: #3a4576;
-  --cat-bg: #5b5ff0; --cat-fg: #ffffff; --points: #ffd166; --accent: #ffd166; --warn: #ff7b7b; --good: #3ddc97; --bad: #ff6b6b;
-  --ov-bg: #0f1221; --hl-bg: #ffd166; --hl-fg: #14162b;
-  --gold: #ffd166; --silver: #dfe6ee; --bronze: #e8a96e;
+  --bg: #0d1226; --bg2: radial-gradient(120% 90% at 50% 0%, #1c2750 0%, #0d1226 72%);
+  --fg: #f3f5fc; --muted: #aeb8d8; --card: #1d2747; --card-hover: #283560; --card-line: #34426f;
+  --cat-bg: #3b52c4; --cat-fg: #ffffff; --points: #f5c65b; --accent: #f5c65b; --warn: #f0716f; --good: #45cf9a; --bad: #f0716f;
+  --ov-bg: #0d1226; --hl-bg: #f5c65b; --hl-fg: #0c1020;
+  --gold: #f5c65b; --silver: #dfe6ee; --bronze: #e8a96e;
+  --btn-fg: #0c1020; --joker: #f5c65b; --joker-fg: #0c1020; --ueb: #ff8ac6; --ueb-fg: #2a0618;
+  --dbl-bg: #4a3a14; --dbl-fg: #ffe2a0; --dbl-line: #d9a93c;
   --shadow: 0 6px 18px rgba(0, 0, 0, .35); --glow: none; --radius: 16px;
   --font: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 }
 :root[data-theme="hell"] {
-  --bg: #eef1f8; --bg2: linear-gradient(160deg, #ffffff 0%, #e6eaf6 100%);
-  --fg: #171a2e; --muted: #4a5074; --card: #ffffff; --card-hover: #e9ecff; --card-line: #c3c9e2;
-  --cat-bg: #3440b5; --cat-fg: #ffffff; --points: #2b35a0; --accent: #b4481f; --warn: #b3261e; --good: #0f7a4a; --bad: #c62828;
-  --ov-bg: #eef1f8; --hl-bg: #2b35a0; --hl-fg: #ffffff;
+  --bg: #f6f4ef; --bg2: linear-gradient(160deg, #f6f4ef 0%, #ebe7dd 100%);
+  --fg: #1b2230; --muted: #545c6c; --card: #ffffff; --card-hover: #eef1f6; --card-line: #d5cfc1;
+  --cat-bg: #1f3a68; --cat-fg: #ffffff; --points: #1f3a68; --accent: #a8431f; --warn: #bd3a2f; --good: #1f7a50; --bad: #bd3a2f;
+  --ov-bg: #f6f4ef; --hl-bg: #1f3a68; --hl-fg: #ffffff;
+  --btn-fg: #ffffff; --joker: #1f3a68; --joker-fg: #ffffff; --ueb: #a8431f; --ueb-fg: #ffffff;
+  --dbl-bg: #f6dfa6; --dbl-fg: #573a00; --dbl-line: #c08a1e;
   --gold: #8a5a00; --silver: #4d5866; --bronze: #8a4b1f;
-  --shadow: 0 4px 14px rgba(40, 50, 100, .18);
+  --shadow: 0 4px 14px rgba(70, 60, 40, .16);
 }
 :root[data-theme="neon"] {
-  --bg: #07030f; --bg2: radial-gradient(100% 80% at 50% 100%, #2a0a4a 0%, #07030f 75%);
-  --fg: #ffffff; --muted: #c9b8ff; --card: #140a2b; --card-hover: #261253; --card-line: #00e5ff;
-  --cat-bg: #ff2bd6; --cat-fg: #12001a; --points: #fff04a; --accent: #00e5ff; --warn: #ff5c7a; --good: #39ff9c; --bad: #ff4d8d;
-  --ov-bg: #07030f; --hl-bg: #fff04a; --hl-fg: #12001a;
-  --gold: #fff04a; --silver: #9ef3ff; --bronze: #ffa04a;
-  --shadow: 0 0 14px rgba(0, 229, 255, .35); --glow: 0 0 12px currentColor;
+  --bg: #070714; --bg2: radial-gradient(100% 80% at 50% 100%, #1a0f3d 0%, #070714 72%);
+  --fg: #f6f7ff; --muted: #b3b7e0; --card: #0f0f2a; --card-hover: #1b1b45; --card-line: #22b8cf;
+  --cat-bg: #ff3fb4; --cat-fg: #ffe6f5; --points: #5eeaff; --accent: #5eeaff; --warn: #ff5f8f; --good: #3fe0a0; --bad: #ff5f8f;
+  --ov-bg: #070714; --hl-bg: #5eeaff; --hl-fg: #070714;
+  --joker: #ffc845; --joker-fg: #1a0a00;
+  --dbl-bg: rgba(255, 200, 69, .16); --dbl-fg: #fff0bd; --dbl-line: #ffc845;
+  --gold: #ffc845; --silver: #9ef3ff; --bronze: #ffa04a;
+  --shadow: 0 0 8px rgba(34, 184, 207, .25); --glow: 0 0 12px currentColor;
   --font: Bahnschrift, "Segoe UI", system-ui, sans-serif;
+  --btn-fg: #070714;
 }
+/* Neon: Kategorien als pinke Leuchtschrift statt voller Farbflächen */
+:root[data-theme="neon"] :is(.cat-cell, .cat, #finfeld .fin-kat, .stich-kopf) { background: #200d24; color: var(--cat-fg); border: 3px solid var(--cat-bg); box-shadow: 0 0 10px rgba(255, 63, 180, .45), inset 0 0 12px rgba(255, 63, 180, .22); text-shadow: 0 0 8px rgba(255, 63, 180, .8); }
+:root[data-theme="neon"] .cat:empty:before { color: var(--cat-fg); }

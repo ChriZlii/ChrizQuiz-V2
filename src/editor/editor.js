@@ -15,28 +15,44 @@ const blank=()=>({q:'',a:''});
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 function btn(t,title,fn){const b=el('button','',t);b.title=title;b.onclick=e=>{e.stopPropagation();fn()};return b}
 function move(arr,i,j){if(j>=0&&j<arr.length)arr.splice(j,0,arr.splice(i,1)[0])}
+/* ein Feld, wie es unter den Kategorien, beim Finale und bei den Stichfragen steht */
+function kachel(cell,leer,auf){
+ const d=el('div','cell'),has=cell.q||cell.a,inner=el('div','inner',toView(cell.q||cell.a));
+ if(!has){inner.textContent=leer;inner.classList.add('empty')}
+ inner.querySelectorAll('img').forEach(i=>i.draggable=false);
+ const schilder=el('div','schilder'),schild=(t,title)=>{const s=el('div','schild',t);s.title=title;schilder.append(s)};d.append(inner,schilder);
+ if(cell.all||cell.ann)schild((cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''),'Einblendung vor der Frage');
+ if(cell.art)schild({bild:'Bild aufdecken',hinweise:'Hinweise',mc:'Auswahl',schaetz:'Schätzfrage'}[cell.art],'Art der Frage');
+ if(cell.x)schild(cell.x==='none'?'ohne Überraschung':'★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent,'Feste Überraschung');
+ d.onclick=auf;return d}
+/* Finale und die 9 Stichfragen unter dem Spielfeld; ↺ holt die mitgelieferte Frage zurück */
+function renderSonder(){
+ const fin=$('fin'),ties=$('ties');fin.innerHTML=ties.innerHTML='';
+ const zurueck=(d,cell,std,fn)=>{if(JSON.stringify(cell)===JSON.stringify(std))return;const x=btn('↺','Mitgelieferte Frage zurückholen',()=>act(fn));x.className='del';d.append(x)};
+ const k=el('div','cat');k.contentEditable=true;k.textContent=data.fin.k;k.onblur=()=>{act(()=>data.fin.k=k.textContent.trim(),true);k.textContent=data.fin.k};k.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();k.blur()}};
+ const f=kachel(data.fin,'Finalfrage',()=>openCell('fin'));zurueck(f,data.fin,FINALE,()=>data.fin={...FINALE});fin.append(k,f);
+ data.ties.forEach((c,i)=>{const d=kachel(c,'Stichfrage '+(i+1),()=>openCell('tie',i));zurueck(d,c,STICH[i],()=>data.ties[i]={...STICH[i]});ties.append(d)});
+}
 function render(){
+ renderSonder();
  const g=$('grid'),n=data.cats.length;g.innerHTML='';g.style.gridTemplateColumns=`50px repeat(${n},minmax(130px,1fr)) 40px`;
- $('title').value=data.title;$('theme').value=data.theme||'dunkel';$('dblN').value=data.dbl??'';history_buttons();hintButton();
+ $('title').value=data.title;$('theme').value=data.theme||'dunkel';document.documentElement.dataset.theme=data.theme||'';$('dblN').value=data.dbl??'';history_buttons();hintButton();
  g.append(el('div'));
  data.cats.forEach((c,i)=>{const d=el('div','cat');d.contentEditable=true;d.textContent=c;d.onblur=()=>{act(()=>data.cats[i]=d.textContent.trim(),true);d.textContent=data.cats[i]};d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.blur()}};g.append(d)});
  g.append(el('div'));
  data.rows.forEach((row,r)=>{
   const p=el('input','pts');p.value=row.points;p.title='Punkte';p.onchange=()=>{const v=toPoints(p.value);if(!v){p.value=row.points;return alert('Bitte eine ganze Zahl als Punktwert eintragen.')}p.value=v;act(()=>row.points=v,true);g.querySelectorAll('.empty[data-row="'+r+'"]').forEach(e=>e.textContent=v)};g.append(p);
   row.cells.forEach((cell,c)=>{
-   const d=el('div','cell');d.draggable=true;
-   const has=cell.q||cell.a, inner=el('div','inner',toView(cell.q||cell.a));
-   if(!has){inner.textContent=row.points;inner.classList.add('empty');inner.dataset.row=r}
-   inner.querySelectorAll('img').forEach(i=>i.draggable=false);
-   d.append(inner);if(cell.all||cell.ann){const t=el('div','',(cell.all?'Alle':'')+(cell.all&&cell.ann?' · ':'')+(cell.ann?'Zeit':''));t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Einblendung vor der Frage';d.append(t)}if(cell.art){const t=el('div','',{bild:'Bild aufdecken',hinweise:'Hinweise',mc:'Auswahl'}[cell.art]);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Art der Frage';d.append(t)}if(cell.x){const t=el('div','',cell.x==='none'?'ohne Überraschung':'★ '+$('fSur').querySelector('[value="'+cell.x+'"]').textContent);t.style.cssText='display:inline-block;background:#ffd84d;color:#000;border-radius:4px;padding:0 6px;font:bold 11px Verdana';t.title='Feste Überraschung';d.append(t)}if(has){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
-   d.onclick=()=>openCell(r,c);
+   const d=kachel(cell,row.points,()=>openCell(r,c));d.draggable=true;
+   d.querySelector('.empty')?.setAttribute('data-row',r);
+   if(cell.q||cell.a){const x=btn('🗑','Feld leeren',()=>act(()=>row.cells[c]=blank()));x.className='del';d.append(x)}
    d.ondragstart=e=>e.dataTransfer.setData('text/cell',r+','+c);
    d.ondragover=e=>e.preventDefault();
    d.ondrop=e=>{e.preventDefault();const s=e.dataTransfer.getData('text/cell');if(!s)return;const[a,b]=s.split(',').map(Number);act(()=>{const t=data.rows[a].cells[b];data.rows[a].cells[b]=row.cells[c];row.cells[c]=t})};
    g.append(d)});
   const s=el('div','tools side');s.append(btn('▲','Zeile nach oben',()=>swapRow(r,r-1)),btn('▼','Zeile nach unten',()=>swapRow(r,r+1)),btn('🗑','Zeile löschen',()=>{if(data.rows.length>1)act(()=>data.rows.splice(r,1))}));g.append(s)});
  g.append(el('div'));
- data.cats.forEach((c,i)=>{const t=el('div','tools');t.append(btn('◀','Spalte nach links',()=>moveCol(i,i-1)),btn('▶','Spalte nach rechts',()=>moveCol(i,i+1)),btn('🗑','Spalte löschen',()=>{if(data.cats.length>1)act(()=>{data.cats.splice(i,1);data.rows.forEach(r=>r.cells.splice(i,1))})}));g.append(t)});
+ data.cats.forEach((c,i)=>{const t=el('div','tools');t.append(btn('◀','Spalte nach links',()=>moveCol(i,i-1)),btn('▸','Spalte nach rechts',()=>moveCol(i,i+1)),btn('🗑','Spalte löschen',()=>{if(data.cats.length>1)act(()=>{data.cats.splice(i,1);data.rows.forEach(r=>r.cells.splice(i,1))})}));g.append(t)});
 }
 /* points stay with their position, only the questions move */
 function swapRow(i,j){if(j<0||j>=data.rows.length)return;act(()=>{const t=data.rows[i].cells;data.rows[i].cells=data.rows[j].cells;data.rows[j].cells=t})}
@@ -76,17 +92,33 @@ const attr=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'
 function pick(accept,fn){const f=$('file');f.accept=accept;f.value='';f.onchange=()=>f.files[0]&&fn(f.files[0]);f.click()}
 function shrink(f,fn){const rd=new FileReader();rd.onload=()=>{if(/gif|svg/.test(f.type))return fn(rd.result);const i=new Image();i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);fn(c.toDataURL(f.type==='image/png'?'image/png':'image/jpeg',.85))};i.onerror=()=>alert('Dieses Bildformat kann der Browser nicht lesen.');i.src=rd.result};rd.readAsDataURL(f)}
 eds=[makeField('Frage','Was die Teams zuerst sehen.',true),makeField('Richtige Antwort','Erscheint mit der Leertaste.')];
+// Trennlinie zwischen Frage und Antwort: ziehen, Pfeiltasten oder Doppelklick für die Mitte
+(()=>{
+ const cols=$('cols'),g=document.createElement('div');g.id='teiler';g.tabIndex=0;g.title='Ziehen: Frage oder Antwort breiter machen. Doppelklick: wieder halb und halb';
+ for(const[k,v]of Object.entries({role:'separator','aria-orientation':'vertical','aria-label':'Breite von Frage und Antwort','aria-valuemin':25,'aria-valuemax':75}))g.setAttribute(k,v);
+ cols.children[0].after(g);
+ const setze=p=>{p=Math.round(Math.max(25,Math.min(75,+p||50)));cols.style.setProperty('--links',p);cols.style.setProperty('--rechts',100-p);g.setAttribute('aria-valuenow',p);try{localStorage.setItem('editor-teiler',p)}catch(e){}};
+ let p=50;try{p=localStorage.getItem('editor-teiler')}catch(e){}
+ setze(p);
+ g.onpointerdown=e=>{e.preventDefault();g.focus();g.setPointerCapture(e.pointerId)};
+ g.onpointermove=e=>{if(!g.hasPointerCapture(e.pointerId))return;const l=cols.children[0].getBoundingClientRect().left,r=cols.children[2].getBoundingClientRect().right;setze((e.clientX-l)/(r-l)*100)};
+ g.ondblclick=()=>setze(50);
+ g.onkeydown=e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(d){e.preventDefault();e.stopPropagation();setze(+g.getAttribute('aria-valuenow')+d)}};
+})();
 eds.forEach(e=>{e.ed.ondragover=ev=>ev.preventDefault();e.ed.ondrop=ev=>{const f=ev.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){ev.preventDefault();shrink(f,u=>e.ed.insertAdjacentHTML('beforeend',`<img src="${u}">`))}}});
-function openCell(r,c){cur=[r,c];const x=data.rows[r].cells[c];eds[0].set(toView(x.q));eds[1].set(toView(x.a));$('fAll').checked=!!x.all;$('fAnn').checked=!!x.ann;$('fSur').value=x.x||'';$('fSur').onchange();$('fArt').value=x.art||'';$('fArt').onchange();document.querySelectorAll('.fH').forEach((e,i)=>e.value=(x.h||[])[i]||'');document.querySelectorAll('.fO').forEach((e,i)=>e.value=(x.o||[])[i]||'');document.querySelectorAll('[name=fR]')[x.r||0].checked=true;start=JSON.stringify(cellNow());$('mtitle').textContent=(data.cats[c]||'Kategorie')+' für '+data.rows[r].points;$('modal').style.display='flex';eds[0].ed.focus()}
-function cellNow(){const n={q:toModel(eds[0].get()),a:toModel(eds[1].get())},s=$('fSur').value;if(s)n.x=s;if(!s||s==='none'){if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}if($('fArt').value)n.art=$('fArt').value;if(n.art==='hinweise')n.h=[...document.querySelectorAll('.fH')].map(e=>e.value.trim());if(n.art==='mc'){n.o=[...document.querySelectorAll('.fO')].map(e=>e.value.trim());n.r=+document.querySelector('[name=fR]:checked').value}return n}
-function closeCell(save){if(save){const[r,c]=cur,n=cellNow();act(()=>data.rows[r].cells[c]=n)}else if(JSON.stringify(cellNow())!==start&&!confirm('Änderungen verwerfen?'))return;$('modal').style.display='none'}
+/* das Feld hinter cur: im Spielfeld [Zeile, Spalte], sonst ['fin'] oder ['tie', Nummer] */
+const feld=([r,c])=>r==='fin'?data.fin:r==='tie'?data.ties[c]:data.rows[r].cells[c];
+const feldTitel=([r,c])=>r==='fin'?'🏁 Finale'+(data.fin.k?': '+data.fin.k:''):r==='tie'?'⚖ Stichfrage '+(c+1):(data.cats[c]||'Kategorie '+(c+1))+' für '+data.rows[r].points;
+function openCell(r,c){cur=[r,c];const x=feld(cur);$('fsArt').hidden=r==='tie';$('fsSur').hidden=r==='fin'||r==='tie';$('fsStich').hidden=r!=='tie';$('fsFin').hidden=r!=='fin';eds[0].set(toView(x.q));eds[1].set(toView(x.a));$('fAll').checked=!!x.all;$('fAnn').checked=!!x.ann;$('fSur').value=x.x||'';$('fSur').onchange();$('fArt').value=x.art||'';$('fArt').onchange();document.querySelectorAll('.fH').forEach((e,i)=>e.value=(x.h||[])[i]||'');document.querySelectorAll('.fO').forEach((e,i)=>e.value=(x.o||[])[i]||'');document.querySelectorAll('[name=fR]')[x.r||0].checked=true;start=JSON.stringify(cellNow());$('mtitle').textContent=feldTitel(cur);$('modal').style.display='flex';eds[0].ed.focus()}
+function cellNow(){const n={q:toModel(eds[0].get()),a:toModel(eds[1].get())},s=$('fSur').value;if(s)n.x=s;if(!s||s==='none'){if($('fAll').checked)n.all=true;if($('fAnn').checked)n.ann=true}if($('fArt').value)n.art=$('fArt').value;if(n.art==='hinweise')n.h=[...document.querySelectorAll('.fH')].map(e=>e.value.trim());if(n.art==='mc'){n.o=[...document.querySelectorAll('.fO')].map(e=>e.value.trim());n.r=+document.querySelector('[name=fR]:checked').value}if(cur[0]==='tie')n.art='schaetz';if(cur[0]==='fin'){n.art=n.art||'';n.k=data.fin.k}return n}
+function closeCell(save){if(save){const[r,c]=cur,n=cellNow();act(()=>{if(r==='fin')data.fin=n.q||n.a?n:{...FINALE};else if(r==='tie')data.ties[c]=n.q||n.a?n:{...STICH[c]};else data.rows[r].cells[c]=n})}else if(JSON.stringify(cellNow())!==start&&!confirm('Änderungen verwerfen?'))return;$('modal').style.display='none'}
 $('fArt').onchange=()=>{$('fHin').hidden=$('fArt').value!=='hinweise';$('fMc').hidden=$('fArt').value!=='mc'};
 $('fSur').onchange=()=>{$('fAll').disabled=$('fAnn').disabled=!['','none'].includes($('fSur').value)};
 $('ok').onclick=()=>closeCell(true);$('close').onclick=()=>closeCell(false);
 
 /* ---------- Speichern, Öffnen, Neu, Vorschau ---------- */
 const fname=()=>(data.title||'Quiz').replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/ +/g,'_')||'Quiz';
-function download(name,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/html'}));a.download=name;document.body.append(a);a.click();a.remove()}
+function download(name,text,type){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/html'}));a.download=name;document.body.append(a);a.click();a.remove()}
 /* kleine Auswahl mit Knöpfen; liefert den Wert des gewählten Knopfs oder '' */
 const choose=(title,options)=>new Promise(res=>{
  const d=el('dialog');d.id='choose';d.style.cssText='border:0;border-radius:10px;padding:22px;width:min(440px,90vw);font:15px/1.5 Verdana,sans-serif;text-align:center;box-shadow:0 10px 40px #0008';
@@ -114,10 +146,11 @@ async function save(as){
   if(!to){
    const kind=await choose('Wie soll das Quiz gespeichert werden?',[
     ['file','📄 Eine Datei – zum Weitergeben'],
-    ['dir','📁 Ordner – Medien als einzelne Dateien',window.showDirectoryPicker?'':'Geht nur in Edge und Chrome']]);
+    ['dir',window.showDirectoryPicker?'📁 Ordner – Medien als einzelne Dateien':'📁 Ordner als ZIP – Medien als einzelne Dateien']]);
    if(!kind)return false;
    if(target)data.id=newId(); /* eine Kopie bekommt ihren eigenen Spielstand */
-   if(kind==='dir'){
+   if(kind==='dir'&&!window.showDirectoryPicker)to={kind:'zip'};
+   else if(kind==='dir'){
     const dir=await quizFolder(await showDirectoryPicker({mode:'readwrite'}),fname());
     if(!dir)return false;
     to={kind,handle:dir};
@@ -131,10 +164,13 @@ async function save(as){
   if(doc!==mine)return false; /* inzwischen ist ein anderes Quiz offen */
   data.saved=Date.now();
   const at=version,snapshot=JSON.parse(snap());
-  if(to.kind==='download')download(fname()+'.html',fileHTML(snapshot));else await saveTo(to,snapshot);
+  if(to.kind==='download')download(fname()+'.html',fileHTML(snapshot));
+  else if(to.kind==='zip')download(fname()+'.zip',await folderZip(snapshot,fname()),'application/zip');
+  else await saveTo(to,snapshot);
   if(doc!==mine)return true;
-  target=to.kind==='download'?null:to;disk=snapshot.saved;
-  if(version===at){dirty=false;status(to.kind==='download'?'heruntergeladen':'gespeichert');backupDelete(data.id).catch(()=>{})}
+  const geladen=to.kind==='download'||to.kind==='zip';
+  target=geladen?null:to;disk=snapshot.saved;
+  if(version===at){dirty=false;status(to.kind==='zip'?'ZIP heruntergeladen – zum Spielen entpacken':geladen?'heruntergeladen':'gespeichert');backupDelete(data.id).catch(()=>{})}
   return true;
  }catch(e){
   if(e.name!=='AbortError'){status('nicht gespeichert');alert('Speichern ging nicht: '+e.message)}
@@ -157,17 +193,22 @@ async function opened(d,to){
 const mayDiscard=()=>!dirty||confirm('Nicht gespeicherte Änderungen verwerfen?');
 async function openQuiz(){
  if(!mayDiscard())return;
- const kind=await choose('Was möchtest du öffnen?',[['file','📄 Quiz-Datei'],['dir','📁 Quiz-Ordner',window.showDirectoryPicker?'':'Geht nur in Edge und Chrome']]);
+ const kind=await choose('Was möchtest du öffnen?',[['file','📄 Quiz-Datei'],['dir','📁 Quiz-Ordner']]);
  if(!kind)return;
  try{
-  if(kind==='dir'){const dir=await showDirectoryPicker({mode:'readwrite'});await opened(await readFolder(dir),{kind,handle:dir})}
+  if(kind==='dir'&&!window.showDirectoryPicker){
+   const i=el('input');i.type='file';i.webkitdirectory=true;
+   i.onchange=async()=>{try{await opened(await readFolder(pickedDir(i.files)),null)}catch(e){alert('Öffnen ging nicht: '+(e.name==='NotFoundError'?'In diesem Ordner liegt kein Quiz (quiz.js fehlt).':e.message))}};
+   i.click();
+  }
+  else if(kind==='dir'){const dir=await showDirectoryPicker({mode:'readwrite'});await opened(await readFolder(dir),{kind,handle:dir})}
   else if(window.showOpenFilePicker){const[h]=await showOpenFilePicker({types:[{description:'Quiz',accept:{'text/html':['.html']}}]});await opened(parseFile(await(await h.getFile()).text()),{kind,handle:h})}
   else pick('.html',async f=>{try{await opened(parseFile(await f.text()),null)}catch(e){alert(e.message)}});
  }catch(e){if(e.name!=='AbortError')alert('Öffnen ging nicht: '+e.message)}
 }
 $('open').onclick=openQuiz;
 
-function emptyQuiz(cols,rows){return{format:FORMAT,id:newId(),saved:0,title:'',cats:Array(cols).fill(''),rows:Array.from({length:rows},(_,i)=>({points:String((i+1)*100),cells:Array.from({length:cols},blank)}))}}
+function emptyQuiz(cols,rows){return sonderFelder({format:FORMAT,id:newId(),saved:0,title:'',cats:Array(cols).fill(''),rows:Array.from({length:rows},(_,i)=>({points:String((i+1)*100),cells:Array.from({length:cols},blank)}))})}
 $('newQuiz').onclick=()=>{if(mayDiscard())setDoc({...emptyQuiz(data.cats.length,data.rows.length),...(data.theme&&{theme:data.theme})},null)};
 $('theme').onchange=e=>act(()=>{if(e.target.value==='dunkel')delete data.theme;else data.theme=e.target.value});
 
@@ -189,23 +230,25 @@ $('pvCell').onclick=()=>{
  const[r,c]=cur,cell=cellNow(),id=data.id+'-feld';
  if(!cell.q&&!cell.a)return alert('Das Feld ist noch leer.');
  Object.keys(localStorage).filter(k=>k.includes(id)).forEach(k=>localStorage.removeItem(k));
- preview({...data,id,dbl:0,x:{...data.x,rest:false},cats:[data.cats[c]],rows:[{points:data.rows[r].points,cells:[cell]}]},d=>{
+ const sonder=r==='fin'||r==='tie',ties=data.ties.map((t,i)=>r==='tie'&&i===c?cell:t);
+ preview({...data,id,dbl:0,einzeln:true,x:{...data.x,rest:false},...(sonder?{fin:r==='fin'?cell:data.fin,ties}:{cats:[data.cats[c]],rows:[{points:data.rows[r].points,cells:[cell]}]})},d=>{
   d.getElementById('submit').click();
-  setTimeout(()=>{d.getElementById('x-intro')?.click();d.getElementById('cell-0-0')?.click()},700)});
+  setTimeout(()=>{d.getElementById('x-intro')?.click();d.getElementById('x-regeln')?.click();if(sonder)d.defaultView.SHOW.zeigen(r==='fin'?'cell-fin':'cell-tie-'+c);else d.getElementById('cell-0-0')?.click()},700)});
 };
 /* Hinweise vor dem Speichern: nur eine Anzeige, Speichern bleibt immer möglich */
 const BIG=10e6;
 function hints(){
  const out=[];
- data.rows.forEach((row,r)=>row.cells.forEach((cell,c)=>{
-  const add=text=>out.push({r,c,text:(data.cats[c]||'Kategorie '+(c+1))+' für '+row.points+': '+text});
+ [...data.rows.flatMap((row,r)=>row.cells.map((_,c)=>[r,c])),['fin'],...data.ties.map((_,c)=>['tie',c])].forEach(([r,c])=>{
+  const cell=feld([r,c]),add=text=>out.push({r,c,text:feldTitel([r,c]).replace(/^🏁 |^⚖ /,'')+': '+text});
   if(!cell.q&&!cell.a)return add('leer');
   if(!cell.q)add('Frage fehlt');
   if(!cell.a)add('Antwort fehlt');
   if(cell.art==='bild'&&!cell.q.includes('<img'))add('Bild zum Aufdecken fehlt');
   if(cell.art==='hinweise'&&cell.h.some(t=>!t))add('Hinweis fehlt');
+  if(cell.art==='schaetz'&&!/\d/.test(cell.a.replace(/<[^>]*>/g,'')))add('Zahl in der Lösung fehlt');
   if(cell.art==='mc'&&cell.o.some(t=>!t))add('Antwortmöglichkeit fehlt');
-  ((cell.q+cell.a).match(/media\/[\w.-]+/g)||[]).forEach(m=>{const size=(MEDIA.get(m.slice(6))||'').length*.75;if(size>BIG)add('Datei sehr groß ('+Math.round(size/1e6)+' MB)')})}));
+  ((cell.q+cell.a).match(/media\/[\w.-]+/g)||[]).forEach(m=>{const size=(MEDIA.get(m.slice(6))||'').length*.75;if(size>BIG)add('Datei sehr groß ('+Math.round(size/1e6)+' MB)')})});
  return out;
 }
 function hintButton(){const n=hints().length,b=$('check');b.hidden=!n;b.textContent='⚠ '+n+(n===1?' Hinweis':' Hinweise')}
@@ -226,22 +269,8 @@ $('xbtn').onclick=()=>{
  f.onsubmit=e=>{e.preventDefault();act(()=>{data.x={steal:Math.round(+E.s.value),robin:Math.round(+E.r.value)};if(!E.z.checked)data.x.rest=false});d.close()};
  d.showModal();
 };
-$('tiebtn').onclick=()=>{
- const d=document.createElement('dialog');d.id='tq';d.style.cssText='border:0;border-radius:10px;padding:22px;width:min(460px,90vw);font:15px/1.5 Verdana,sans-serif;box-shadow:0 10px 40px #0008';
- d.innerHTML='<form><h3 style="margin:0 0 8px">Eigene Stichfrage</h3><p style="margin:0 0 10px">Schätzfrage mit einer Zahl als Lösung. Leer lassen, dann kommen die eingebauten Fragen.</p><label>Frage<br><textarea name="q" rows="3" style="width:100%;box-sizing:border-box;font:inherit"></textarea></label><p><label>Lösung (Zahl)<br><input name="a" style="font:inherit"></label></p><p style="text-align:right;margin:0"><button type="button" name="x">Abbrechen</button> <button>Übernehmen</button></p></form>';
- document.body.append(d);const f=d.querySelector('form'),E=f.elements;E.q.value=data.tie?data.tie.q:'';E.a.value=data.tie?data.tie.a:'';
- E.x.onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();
- f.onsubmit=e=>{e.preventDefault();const q=E.q.value.trim(),a=E.a.value.trim();if(q&&!/\d/.test(a))return alert('Bitte eine Zahl als Lösung eintragen.');act(()=>{if(q)data.tie={q,a};else delete data.tie});d.close()};
- d.showModal();
-};
-$('finbtn').onclick=()=>{
- const d=document.createElement('dialog');d.id='fq';d.style.cssText='border:0;border-radius:10px;padding:22px;width:min(460px,90vw);font:15px/1.5 Verdana,sans-serif;box-shadow:0 10px 40px #0008';
- d.innerHTML='<form><h3 style="margin:0 0 8px">Finalfrage</h3><p style="margin:0 0 10px">Jedes Team setzt vorher Punkte. Nur Text. Frage leer lassen: kein Finale.</p><label>Kategorie (vor dem Einsetzen zu sehen)<br><input name="k" style="width:100%;box-sizing:border-box;font:inherit"></label><p><label>Frage<br><textarea name="q" rows="3" style="width:100%;box-sizing:border-box;font:inherit"></textarea></label></p><p><label>Lösung<br><input name="a" style="width:100%;box-sizing:border-box;font:inherit"></label></p><p style="text-align:right;margin:0"><button type="button" name="x">Abbrechen</button> <button>Übernehmen</button></p></form>';
- document.body.append(d);const f=d.querySelector('form'),E=f.elements,v=data.fin||{};E.k.value=v.k||'';E.q.value=v.q||'';E.a.value=v.a||'';
- E.x.onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();
- f.onsubmit=e=>{e.preventDefault();const k=E.k.value.trim(),q=E.q.value.trim(),a=E.a.value.trim();if(q&&!a)return alert('Bitte auch die Lösung eintragen.');act(()=>{if(q)data.fin={k,q,a};else delete data.fin});d.close()};
- d.showModal();
-};
+$('tiebtn').onclick=()=>$('sonder').scrollIntoView({behavior:'smooth'});
+$('finbtn').onclick=()=>openCell('fin');
 function showHelp(){
  if(document.getElementById('help'))return;
  const d=document.createElement('dialog');d.id='help';d.style.cssText='border:0;border-radius:10px;padding:0;width:min(760px,94vw);max-height:90vh;font:15px/1.55 Verdana,sans-serif;color:#111;box-shadow:0 10px 40px #0008';
@@ -256,7 +285,7 @@ function showHelp(){
   ['Punkte','Die Zahl links an jeder Zeile lässt sich ändern.'],
   ['Feld','Anklicken öffnet das Fragefenster. Zum Tauschen ein Feld auf ein anderes ziehen.'],
   ['Pfeile und Papierkorb','An Zeilen und Spalten: verschieben oder löschen. Die Punkte bleiben an ihrem Platz. Der Papierkorb im Feld leert nur dieses Feld.'],
-  ['Gelbe Schildchen','Zeigen, was am Feld eingestellt ist: <b>Alle</b>, <b>Zeit</b>, <b>Bild aufdecken</b>, <b>Hinweise</b>, <b>Auswahl</b> oder <b>★ Überraschung</b>.']])
+  ['Schildchen','Zeigen, was am Feld eingestellt ist: <b>Alle</b>, <b>Zeit</b>, <b>Bild aufdecken</b>, <b>Hinweise</b>, <b>Auswahl</b> oder <b>★ Überraschung</b>.']])
  +table('Die Leiste oben',[
   ['📄 Neues Quiz','Leert den Editor. Größe und Design bleiben.'],
   ['📂 Öffnen','Öffnet ein Quiz von einem beliebigen Ort: eine Datei oder einen Ordner.'],
@@ -267,7 +296,8 @@ function showHelp(){
   ['Design','Wählt das Aussehen des Spiels: Modern dunkel, Modern hell oder Game-Show / Neon.'],
   ['Doppelte Punkte','So viele Fragen am Ende zählen doppelt. Leer: automatisch (so viele wie Spalten oder Zeilen, was mehr ist). 0: keine.'],
   ['▶ Vorschau','Zeigt das Spiel so, wie die Spieler es sehen. Der echte Spielstand bleibt unberührt.'],
-  ['⚖ Stichfrage','Deine eigene Schätzfrage für einen Gleichstand. Die Lösung ist eine Zahl. Ohne eigene kommen die eingebauten.'],
+  ['⚖ Stichfragen','Springt zu den 9 Schätzfragen für einen Gleichstand, ganz unten auf der Seite. Sie sind schon ausgefüllt; ein Klick auf ein Feld ändert sie wie jede andere Frage, <b>↺</b> holt die mitgelieferte zurück. Die Lösung muss eine Zahl enthalten.'],
+  ['🏁 Finale','Öffnet die Finalfrage. Sie steht unter dem Spielfeld und lässt sich bearbeiten wie jede andere Frage: mit Bild, Ton, Auswahl, Hinweisen oder als Schätzfrage. Mitgeliefert ist die Berliner Mauer. Die Kategorie darüber sehen die Teams schon beim Einsetzen.'],
   ['★ Überraschungen','Wie viele Punkte geklaut werden, wie viele Robin Hood abgibt und ob nicht platzierte Überraschungen zufällig versteckt werden.'],
   ['❓ Anleitung','Öffnet dieses Fenster.'],
   ['📥 Bilder speichern','Holt Bilder aus dem Internet fest in die Datei. Dann laufen sie auch ohne Internet.'],
@@ -283,21 +313,22 @@ function showHelp(){
   ['x² x₂ F K U ⌫','Hochgestellt, tiefgestellt, fett, kursiv, unterstrichen, Formatierung entfernen.'],
   ['🖼 Link / ⬆ Bild','Fügt ein Bild aus dem Internet oder vom Computer ein. Du kannst eine Bilddatei auch in das Textfeld ziehen.'],
   ['🎵 Musik','Fügt eine Tondatei ein. Der Ton startet mit dem Play-Knopf.'],
-  ['Tempo','Links neben der Datei eintippen, zum Beispiel 2 oder 0,5. Von 0,1 bis 10.'],
+  ['Tempo','Über der Datei eintippen, zum Beispiel 2 oder 0,5. Von 0,1 bis 10.'],
+  ['Trennlinie','Die Linie zwischen Frage und Antwort lässt sich mit der Maus ziehen, dann ist eine Seite breiter. Doppelklick stellt sie wieder in die Mitte.'],
   ['⧉ Duplikat','Macht eine zweite Kopie der Tondatei mit eigenem Tempo.'],
-  ['Text vor der Datei','Willst du „10x“ im Spiel sehen, schreib es in dieselbe Zeile vor die Datei. Der Text ändert das Tempo nicht.'],
+  ['Name','Steht im Spiel über dem Ton und im Quizmaster auf dem Knopf. Ohne eigenen Namen steht dort das Tempo, zum Beispiel „10x“. Haben mehrere Töne dasselbe Tempo, heißen sie Ton 1, Ton 2 …'],
   ['🎬 Video','Fügt ein Video vom Computer ein.'],
   ['🔗 / Σ / &lt;/&gt;','Link einfügen (zum Beispiel zu YouTube), Sonderzeichen einfügen oder den HTML-Code bearbeiten.'],
   ['⏱ Timer','Nur im Feld Frage. Legt die Zeit fest. Du kannst auch „45 Sekunden“ oder „2 Minuten“ in die Frage schreiben. Jede solche Angabe in der Frage startet den Timer.'],
   ['🔍 Zoom','Zeigt ein Bild stark vergrößert. Mit der Maus ziehst du den Ausschnitt zurecht, das Mausrad ändert die Vergrößerung. Nochmal klicken schaltet es aus.']])
  +table('Im Fragefenster: Einstellungen',[
-  ['Art der Frage','<b>normal</b>, <b>Bild schrittweise aufdecken</b> oder <b>4 Hinweise nacheinander</b> oder <b>Auswahl A–D</b>. Auswahl: Die richtige Antwort markieren; mit der Lösung wird sie grün. Jedes Team darf einmal je Spiel <b>50:50</b> nutzen (Knopf beim Team oder im Quizmaster-Fenster), dann verschwinden zwei falsche. Hinweise: Anfangs ist keiner zu sehen, jeder kommt mit Taste W (zurück: Umschalt+W), bei jedem Öffnen wieder von vorn. Mit dem ersten Hinweis gilt der volle Wert, dann sinkt er je Hinweis um ein Viertel (400, 300, 200, 100), eine falsche Antwort kostet die Hälfte davon. Bild: Das erste Bild der Frage startet unscharf und wird in 4 Stufen klar (Taste W). Mit der Lösung ist es ganz scharf.'],
+  ['Art der Frage','<b>normal</b>, <b>Bild schrittweise aufdecken</b> oder <b>4 Hinweise nacheinander</b> oder <b>Auswahl A–D</b>. Auswahl: Die richtige Antwort markieren; mit der Lösung wird sie grün. Jedes Team darf einmal je Spiel <b>50:50</b> nutzen (Knopf beim Team oder im Quizmaster-Fenster), dann verschwinden zwei falsche für alle. Tragt deshalb zuerst die Antworten der anderen Teams ein: Ihre Felder sind danach gesperrt (<b>Sperre aufheben</b>, falls eine fehlt). Im Quizmaster-Fenster kannst du je Team A bis D oder 1 bis 4 eintragen, der Name erscheint dann im Spiel auf dieser Antwort; „Auswerten“ teilt die Punkte unter allen Richtigen auf. Hinweise: Anfangs ist keiner zu sehen, jeder kommt mit Taste W (zurück: Umschalt+W), bei jedem Öffnen wieder von vorn. Ohne Hinweis gilt der volle Wert, mit jedem Hinweis 20 % weniger: 80, 60, 40 und 20 % (aus 500 werden 400, 300, 200, 100). Eine falsche Antwort kostet die Hälfte davon. Bild: Das erste Bild der Frage startet unscharf und wird in 4 Stufen klar (Taste W). Mit der Lösung ist es ganz scharf.'],
   ['Tafel vor der Frage','„Es dürfen alle mitspielen“ und „Du hast X Sekunden Zeit“ zeigen vor der Frage eine Tafel. Der Timer startet erst nach dem Wegklicken.'],
   ['Überraschung','<b>zufällig möglich</b> (Vorgabe), <b>keine</b> (hier wird nichts versteckt) oder eine bestimmte. Eine bestimmte ersetzt die Tafel vor der Frage.'],
   ['▶ Feld ansehen','Zeigt nur dieses Feld so, wie die Spieler es sehen. Übernommen wird dabei nichts.'],
   ['Übernehmen','Speichert das Feld. <b>Schließen ohne Speichern</b> (Esc) verwirft die Änderungen nach Rückfrage.']])
- +list('Spiel: Start und Ablauf',['Anzahl der Teams wählen (auch „Ohne Spieler“), Namen eintragen, <b>Start</b>. <b>F11</b> schaltet den Vollbildmodus ein.','Gibt es Überraschungen, erscheint zuerst eine Übersicht. Ein Klick schließt sie.','Ein Feld anklicken öffnet die Frage. Gespielte Felder lassen sich erneut öffnen.','<b>🎲 Zufall</b> wählt ein offenes Feld aus. Es blinkt, dann anklicken. Solange das Quizmaster-Fenster offen ist, liegt der Knopf dort.','Der Spielstand wird von selbst gemerkt. Nach Schließen oder Neuladen geht es mit <b>Weiterspielen</b> weiter.','<b>Menü</b> führt zurück zum Start. Dort setzt <b>Neu starten</b> Punkte, Namen und Felder zurück und verteilt die Überraschungen neu.'],'ul')
- +list('Spiel: Punkte',['Mit <b>+</b> und <b>−</b> am Team, <b>solange die Frage offen ist</b>: Plus gibt den vollen Wert, Minus zieht die Hälfte ab.','Bei geschlossener Frage zählt jeder Klick 100.','Name und Punktestand lassen sich anklicken und überschreiben.','Die letzten Fragen werden gold und zählen doppelt. Davor erscheint eine Ansage.'],'ul')
+ +list('Spiel: Start und Ablauf',['Anzahl der Teams wählen (auch „Ohne Spieler“), Namen eintragen, <b>Start</b>. <b>Start mit Quizmaster</b> öffnet dein Quizmaster-Fenster gleich mit (Pop-ups erlauben). <b>F11</b> schaltet den Vollbildmodus ein.','Zuerst erscheint das <b>Intro</b>: Kacheln erklären alles, was in deinem Quiz vorkommt, auf der zweiten Seite die Überraschungen. Klick oder Leertaste blättert weiter, Esc überspringt. Im Quizmaster-Fenster holst du es mit <b>📖 Intro</b> jederzeit zurück.','Bei jeder Frage steht zuerst nur der Text groß da. Bild, Ton oder Auswahl kommen nach 2 Sekunden dazu.','Ein Feld anklicken öffnet die Frage. Gespielte Felder lassen sich erneut öffnen.','<b>🎲 Zufall</b> wählt ein offenes Feld aus. Es blinkt, dann anklicken. Solange das Quizmaster-Fenster offen ist, liegt der Knopf dort.','Der Spielstand wird von selbst gemerkt. Nach Schließen oder Neuladen geht es mit <b>Weiterspielen</b> weiter.','<b>Menü</b> führt zurück zum Start. Dort setzt <b>Neu starten</b> Punkte, Namen und Felder zurück und verteilt die Überraschungen neu.'],'ul')
+ +list('Spiel: Punkte',['Mit <b>+</b> und <b>−</b> am Team, <b>solange die Frage offen ist</b>: Plus gibt den vollen Wert, Minus zieht die Hälfte ab.','Bei geschlossener Frage zählt jeder Klick 100.','Name und Punktestand lassen sich anklicken und überschreiben.','Die letzten Fragen werden farbig hervorgehoben und zählen doppelt, auf dem Feld steht dann gleich der doppelte Wert. Davor erscheint eine Ansage.'],'ul')
  +table('Spiel: Tasten',[
   ['Pfeiltasten','Auf dem Brett zum nächsten Feld.'],
   ['Enter / Leertaste','Öffnet das markierte Feld.'],
@@ -310,7 +341,7 @@ function showHelp(){
  +table('Die vier Überraschungen',[
   ['Doppelte Punkte','Wer richtig antwortet, bekommt doppelt. Auf einem goldenen Feld gibt es das Dreifache.'],
   ['Punkte klauen','Nur von Personen mit Punkten. Hat jemand weniger als den Klaubetrag, wird nur das Vorhandene abgezogen. Ausgeführt wird es im Quizmaster-Fenster.'],
-  ['Duell','Wer das Feld gewählt hat, fordert eine Person heraus. Nur die zwei antworten.'],
+  ['Duell','Wer das Feld gewählt hat, fordert eine Person heraus. Nur die zwei antworten; stehen sie fest, sind bis zum Ende der Frage nur noch diese beiden Teams zu sehen. Falsch getippt? Ein Klick auf eines der beiden holt alle zurück.'],
   ['Robin Hood','Der erste Platz gibt dem letzten automatisch Punkte ab. Bei mehreren entscheidet der Zufall. Liegen alle gleich, passiert nichts.'],
   ['Ablauf','Vor der Frage erscheint eine Tafel. Klick oder Leertaste schließt sie. Erst dann läuft ein Timer. Ist das zufällige Verstecken an, kommt jede Art einmal dazu, die du nicht selbst platziert hast. Felder mit „Alle“ oder „Zeit“ bleiben frei; bei zu wenig Platz fehlen Arten.']])
  +table('Dein Quizmaster-Fenster',[
@@ -318,18 +349,23 @@ function showHelp(){
   ['Tasten','Leertaste, Esc, T, W und Umschalt+W wirken auch in diesem Fenster.'],
   ['Teams','Punkte mit + und − vergeben, Namen und Punktestand überschreiben.'],
   ['Frage','Frage und Lösung sehen, Tafel wegklicken, Lösung aufdecken, Frage schließen.'],
-  ['Timer, Ton, Video','Starten, stoppen und von vorn. Medien der Lösung erst, wenn sie aufgedeckt ist.'],
+  ['Timer','Geht bei jeder Frage. Ohne Zeitangabe in der Frage läuft er 10 Sekunden und startet nur, wenn du ihn startest. Unter <b>Sekunden</b> kannst du für diese Frage eine andere Zeit eintippen, auch 1:30. Mit <b>⠿ Anpassen</b>, „Ohne Frage“ und <b>Timer anzeigen</b> steht er dir auch ohne offene Frage bereit.'],
+  ['Schätzfrage und Auswahl','Je Team die Antwort eintragen, dann <b>Auswerten</b>. Im Spiel zählt bei der Schätzfrage zuerst nur die Zahl hoch, danach erscheinen Tipps und Punkte. Bei der Schätzfrage bekommt der nächste Tipp die Punkte, bei Gleichstand werden sie geteilt; bei der Auswahl werden sie unter allen richtigen Teams aufgeteilt (400 Punkte, zwei richtig: je 200). Falsche kosten dabei nichts.'],
+  ['Hinweise','Unter der Frage steht, wie viel sie gerade noch wert ist, daneben holst du den nächsten Hinweis.'],
+  ['Ton, Video','Starten, stoppen und von vorn. Medien der Lösung erst, wenn sie aufgedeckt ist.'],
   ['Bild','Stufe sehen und schärfer oder unschärfer stellen. Du siehst das Bild immer scharf.'],
-  ['Raster unten','Ein Klick öffnet die Frage, wenn gerade keine offen ist. <b>★</b> zeigt dir, wo eine Überraschung steckt.'],
+  ['⠿ Anpassen','Die Module Übersicht, Frage, Lösung, Knöpfe, Timer und Spieler am Balken verschieben, an den Linien ihre Größe ändern. Mit der Tastatur: Balken anwählen, dann Pfeiltasten. Halbes und ganzes Fenster haben je eine eigene Anordnung. Sie bleibt gespeichert, <b>Zurücksetzen</b> stellt die ursprüngliche her.'],
+  ['☰ Menü','Hier liegt alles, was du seltener brauchst: Startmenü, Intro, Spielende, Überraschungen, doppelte Punkte und das Design, für das Spiel und für dein Fenster getrennt.'],
+  ['Übersicht','Ein Klick öffnet die Frage, wenn gerade keine offen ist. <b>★</b> zeigt dir, wo eine Überraschung steckt, in kleinen Fenstern nur der pinke Rahmen. Solange eine Frage offen ist, macht die Übersicht Platz.'],
   ['🎲 Zufall','Wählt ein offenes Feld aus. Mit <b>Gewählte Frage öffnen</b> geht es los.'],
   ['klaut / beklauen','Beim Klauen zuerst die Person anklicken, die klaut. Dann die, der etwas weggenommen wird. Sonst „Niemand klaut“.'],
   ['↶ Punkte zurück','Nimmt Punktänderungen Schritt für Schritt zurück.'],
-  ['🏁 Finale','Mit dem Knopf <b>🏁 Finale</b> im Editor anlegen. Im Spiel startet es nur im Quizmaster-Fenster: Einsätze geheim eintippen (0 bis eigener Punktestand), <b>Frage zeigen</b>, <b>Lösung zeigen</b>, je Team richtig oder falsch.'],
-  ['📊 Statistik','Punkteverlauf und je Team richtige und falsche Antworten, geklaute Punkte und die stärkste Kategorie. Auch aus der Siegerehrung erreichbar.'],
+  ['🏁 Finale','Sind alle Felder gespielt, steht statt des Spielfelds das Finalfeld da. Ein Klick darauf fragt zuerst die Einsätze ab (0 bis eigener Punktestand), eingetippt im Quizmaster-Fenster oder, ohne dieses, direkt im Spiel. Dort stehen auch Punktestand und wie viel zum Sieg fehlt. <b>Frage zeigen</b> öffnet die Frage wie jede andere. <b>Auswerten</b> bei Schätz- und Auswahlfragen oder Plus und Minus je Team entscheiden: Richtig bringt den Einsatz doppelt zurück, falsch ist er weg. Im Menü unter <b>Spielende</b> lässt sich das Finale auch früher starten.'],
+  ['📊 Statistik','Punkteverlauf, drei Höhepunkte und je Team richtige und falsche Antworten, geklaute Punkte und die stärkste Kategorie. Auch aus der Siegerehrung erreichbar.'],
   ['📋 Rückblick','Alle gespielten Fragen mit Lösung und wer Punkte bekommen oder verloren hat. Auch aus der Siegerehrung erreichbar.'],
   ['✖2 Doppelte Punkte','Automatik, immer an oder aus.'],
-  ['🎁 Überraschungen','Übersicht für alle einblenden (benutzte sind grau) oder Überraschungen ganz abschalten.'],
-  ['⚖ Gleichstand','Erscheint bei gleichen Punkten (nicht 0) auf Platz 1 bis 3, sobald eine Frage gespielt ist. <b>Stichfrage starten</b>, Schätzungen eintragen, <b>Auflösen</b>: Wer näher liegt, steht vorn. <b>Andere Frage</b> wechselt, <b>Abbrechen</b> schließt.'],
+  ['🎁 Überraschungstafel','Zeigt allen als Karten, was versteckt ist; schon gespielte sind blass. Im Menü lassen sich die Überraschungen ganz abschalten.'],
+  ['⚖ Gleichstand','Steht es nach dem Finale auf Platz 1 bis 3 unentschieden, kommen sofort die 9 Stichfragen. Feld anklicken oder <b>🎲 Zufall</b> auslosen lassen, Schätzungen eintragen, <b>Auswerten</b>: Wer näher liegt, steht vorn. Ohne Quizmaster-Fenster tippst du beim Sieger auf Plus. Bleibt es unentschieden, wählst du die nächste. Vorher geht es mit <b>Stichfrage starten</b>, sobald zwei Teams gleich viele Punkte haben.'],
   ['🏆 Siegerehrung','Zeigt die Gewinner nacheinander. Ohne Quizmaster-Fenster erscheint der Knopf im Spiel, sobald alle Fragen gespielt sind.']])
  +list('Vor dem Spielabend',['Eine Proberunde machen und den Ton testen.','Danach im Spiel über das Menü <b>Neu starten</b>, damit alle bei 0 beginnen.'],'ul')
  +'</div><div style="position:sticky;bottom:0;background:#fff;text-align:right;padding:12px 24px;border-top:1px solid #ddd"><button style="font:inherit;padding:8px 22px;cursor:pointer" autofocus>Los geht\'s</button></div>';
@@ -340,17 +376,22 @@ function showHelp(){
 const clean=ed=>{const c=ed.cloneNode(true);c.querySelectorAll('.spd').forEach(x=>x.remove());return c.innerHTML};
 function decoAudio(){document.querySelectorAll('#modal .ed audio').forEach(a=>{
  if(a.previousElementSibling&&a.previousElementSibling.classList.contains('spd'))return;
+ // wurde die Zeile im Textfeld gelöscht, kommt sie neu, ohne Reste der alten
+ a.parentNode.querySelectorAll(':scope > .spd').forEach(x=>{if(!(x.nextElementSibling&&x.nextElementSibling.matches('audio')))x.remove()});
  const s=document.createElement('span');s.className='spd';s.contentEditable=false;
  const t=document.createElement('input');t.type='text';t.inputMode='decimal';t.title='Tempo eintippen, 0,1 bis 10';t.setAttribute('aria-label','Tempo');
- s.append('Tempo ',t,' ×');
+ const nm=document.createElement('input');nm.type='text';nm.className='tonname';nm.maxLength=40;nm.title='So heißt der Ton im Spiel. Leer = das Tempo, zum Beispiel 10x';nm.setAttribute('aria-label','Name des Tons');nm.value=a.getAttribute('data-name')||'';
+ nm.oninput=()=>{const v=nm.value.trim();if(v)a.setAttribute('data-name',v);else a.removeAttribute('data-name')};
+ const feld=(...x)=>{const l=document.createElement('label');l.append(...x);return l};
+ s.append(feld('Name ',nm),feld('Tempo ',t,' ×'));
  const show=()=>{t.value=String(parseFloat(a.getAttribute('data-speed'))||1).replace('.',',')};
- const set=()=>{a.defaultPlaybackRate=a.playbackRate=parseFloat(a.getAttribute('data-speed'))||1};
+ const set=()=>{nm.placeholder=String(parseFloat(a.getAttribute('data-speed'))||1).replace('.',',')+'x';a.defaultPlaybackRate=a.playbackRate=parseFloat(a.getAttribute('data-speed'))||1};
  const read=()=>{const v=parseFloat(t.value.replace(',','.'));if(v>0){a.setAttribute('data-speed',Math.min(10,Math.max(.1,v)));set()}};
- t.oninput=read;t.onchange=()=>{read();show()};t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}if(e.key!=='Escape')e.stopPropagation()};
+ t.oninput=read;t.onchange=()=>{read();show()};t.onkeydown=nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}if(e.key!=='Escape')e.stopPropagation()};
  show();set();
- const d=document.createElement('button');d.type='button';d.className='spd';d.contentEditable=false;d.textContent='⧉ Duplikat';d.title='Zweite Kopie mit eigenem Tempo';
- d.onclick=()=>{const p=document.createElement('p'),c=a.cloneNode(true);p.append(c);const host=a.closest('.ed');let after=a;while(after.parentNode!==host)after=after.parentNode;after.after(p);decoAudio()};
- a.before(s);a.after(d);
+ const d=document.createElement('button');d.type='button';d.textContent='⧉ Duplikat';d.title='Zweite Kopie mit eigenem Tempo';
+ d.onclick=()=>{const p=document.createElement('p'),c=a.cloneNode(true);c.removeAttribute('data-name');p.append(c);const host=a.closest('.ed');let after=a;while(after.parentNode!==host)after=after.parentNode;after.after(p);decoAudio()};
+ s.append(d);a.before(s);
 })}
 new MutationObserver(decoAudio).observe($('cols'),{childList:true,subtree:true});
 // Zoom-Ausschnitt mit der Maus einstellen
@@ -368,8 +409,8 @@ new MutationObserver(decoAudio).observe($('cols'),{childList:true,subtree:true})
  document.addEventListener('wheel',e=>{const z=hit(e),i=z&&z.querySelector('img');if(!i)return;e.preventDefault();i.style.transform='scale('+clamp(get(i).f*(e.deltaY<0?1.1:1/1.1),1.2,12).toFixed(2)+')'},{passive:false,capture:true});
 })();
 $('helpbtn').onclick=showHelp;showHelp();
-const webImages=()=>{const s=new Set();data.rows.forEach(r=>r.cells.forEach(c=>[c.q,c.a].forEach(h=>{const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('img').forEach(i=>{const u=i.getAttribute('src')||'';if(/^https?:/i.test(u))s.add(u)})})));return[...s]};
-function embed(url,dataUrl){act(()=>data.rows.forEach(r=>r.cells.forEach(c=>['q','a'].forEach(k=>{const t=document.createElement('template');t.innerHTML=c[k];let hit=false;t.content.querySelectorAll('img').forEach(i=>{if(i.getAttribute('src')===url){i.setAttribute('src',dataUrl);i.removeAttribute('referrerpolicy');hit=true}});if(hit)c[k]=toModel(t.innerHTML)}))))}
+const webImages=()=>{const s=new Set();alleFelder(data).forEach(c=>[c.q,c.a].forEach(h=>{const t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('img').forEach(i=>{const u=i.getAttribute('src')||'';if(/^https?:/i.test(u))s.add(u)})}));return[...s]};
+function embed(url,dataUrl){act(()=>alleFelder(data).forEach(c=>['q','a'].forEach(k=>{const t=document.createElement('template');t.innerHTML=c[k];let hit=false;t.content.querySelectorAll('img').forEach(i=>{if(i.getAttribute('src')===url){i.setAttribute('src',dataUrl);i.removeAttribute('referrerpolicy');hit=true}});if(hit)c[k]=toModel(t.innerHTML)})))}
 const toData=blob=>new Promise((ok,no)=>{if(!/^image\//.test(blob.type))return no();shrink(blob,ok);setTimeout(no,8000)});
 async function loadImages(auto){
  const list=webImages();if(!list.length)return;
@@ -395,6 +436,6 @@ addEventListener('keydown',e=>{
  else if(e.key==='Escape'&&$('modal').style.display==='flex'&&!$('pv'))closeCell(false)});
 addEventListener('beforeunload',e=>{if(dirty||$('modal').style.display==='flex'){e.preventDefault();e.returnValue=''}});
 /* Start: mit dem Demo-Quiz; eine liegengebliebene Sicherung zuerst anbieten */
-function demo(){const d=JSON.parse(JSON.stringify(window.DEMO));d.rows.forEach(r=>r.cells.forEach(c=>{c.q=toModel(c.q);c.a=toModel(c.a)}));return{...d,format:FORMAT,id:newId(),saved:0}}
+function demo(){const d=JSON.parse(JSON.stringify(window.DEMO));d.rows.forEach(r=>r.cells.forEach(c=>{c.q=toModel(c.q);c.a=toModel(c.a)}));const{tie,...rest}=d;return sonderFelder({...rest,format:FORMAT,id:newId(),saved:0},d)}
 setDoc(demo(),null);
 backups().then(all=>{const b=all.sort((x,y)=>y.time-x.time)[0];if(b&&!dirty)return offerBackup(b)}).catch(()=>{});

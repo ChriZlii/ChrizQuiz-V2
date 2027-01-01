@@ -11,7 +11,7 @@ Repository klonen (oder als ZIP laden), dann `dist/editor.html` doppelklicken (E
 | Eine Datei | `name.html`, Medien eingebettet | Datei doppelklicken |
 | Ordner | `start.html`, `quiz.js`, `player.js`, `media/` | `start.html` doppelklicken |
 
-In Firefox und Safari lassen sich Quiz-Dateien öffnen und als Download speichern, Ordner nicht.
+In Firefox, Safari und Brave wird ein Ordner-Quiz als ZIP heruntergeladen (vor dem Spielen entpacken) und zum Bearbeiten über die Ordnerauswahl geöffnet.
 
 Beim Speichern schreibt der Editor immer den aktuellen Player mit. Ein Quiz bekommt eine Korrektur also, sobald du es öffnest und speicherst.
 
@@ -28,7 +28,7 @@ node test/test.js Auswahl Timer  # nur passende Tests (Teil des Namens)
 ```
 src/editor/   Oberfläche, Speichern und Öffnen (store.js)
 src/player/   Spiel (game.*), Aufbau aus den Quizdaten (render.js), Timer und Überraschungen (extras.js), Bild aufdecken (fragearten.js), Quizmaster-Fenster (quizmaster.*), Farben je Design (theme.css)
-src/shared/   Icons für beide
+src/shared/   Icons für beide (Boxicons, MIT, siehe LICENSE-boxicons.txt)
 src/demo.json Demo-Quiz beim Start
 ```
 

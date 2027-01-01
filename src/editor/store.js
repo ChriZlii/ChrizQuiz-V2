@@ -42,26 +42,46 @@ function clean_html(html) {
 
 const toPoints = v => { const s = String(v).replace(/[.\s]/g, ''); return /^\d+$/.test(s) ? String(+s) : ''; };
 
+/* Finale und Stichfragen sind Felder wie die übrigen, stehen aber neben dem Spielfeld. Jedes Quiz hat sie; ohne eigene sind es diese. */
+const FINALE = { k: 'Geschichte', q: 'In welchem Jahr fiel die Berliner Mauer?', a: '1989', art: 'schaetz' };
+const STICH = [['Wie viele Stufen führen beim Eiffelturm vom Boden bis zur Spitze?', '1665'], ['Wie viele Stufen führen auf den Südturm des Kölner Doms?', '533'],
+  ['Wie viele Kilometer ist der Rhein lang?', '1233'], ['Wie viele Meter hoch ist der Berliner Fernsehturm?', '368'], ['Wie viele Meter hoch ist die Zugspitze?', '2962'],
+  ['Wie viele Knochen hat ein erwachsener Mensch?', '206'], ['Wie viele Meter tief ist der Bodensee an der tiefsten Stelle?', '251'],
+  ['Wie viele Meter hoch ist der Mount Everest?', '8849'], ['Wie viele Minuten hat eine Woche?', '10080']].map(([q, a]) => ({ q, a, art: 'schaetz' }));
+const alleFelder = data => [...data.rows.flatMap(r => r.cells), ...(data.fin ? [data.fin] : []), ...(data.ties || [])];
+/* ältere Quizze hatten Finale und Stichfrage als reinen Text, ohne Art der Frage */
+function sonderFelder(data, q = {}) {
+  const text = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
+  const f = q.fin;
+  data.fin = !f ? { ...FINALE } : 'art' in f ? { ...checkCell(f), art: checkCell(f).art || '', k: String(f.k || '') }
+    : { k: String(f.k || ''), q: text(f.q), a: text(f.a), art: /\d/.test(f.a) ? 'schaetz' : '' };
+  delete data.fin.x;
+  data.ties = STICH.map((s, i) => {
+    const c = Array.isArray(q.ties) && q.ties[i] && checkCell(q.ties[i]);
+    return c ? { q: c.q, a: c.a, art: 'schaetz', ...(c.all && { all: true }), ...(c.ann && { ann: true }) } : !i && q.tie ? { q: text(q.tie.q), a: text(q.tie.a), art: 'schaetz' } : { ...s };
+  });
+  return data;
+}
+function checkCell(c) {
+  const n = { q: clean_html(c.q), a: clean_html(c.a) };
+  if (c.all) n.all = true;
+  if (c.ann) n.ann = true;
+  if (c.art === 'bild' || c.art === 'schaetz') n.art = c.art;
+  if (c.art === 'mc') { n.art = c.art; n.o = [0, 1, 2, 3].map(i => String((c.o || [])[i] || '')); n.r = [0, 1, 2, 3].includes(c.r) ? c.r : 0; }
+  if (c.art === 'hinweise') { n.art = c.art; n.h = [0, 1, 2, 3].map(i => String((c.h || [])[i] || '')); }
+  if (['dbl', 'steal', 'duel', 'robin', 'none'].includes(c.x)) n.x = c.x;
+  return n;
+}
 /* prüft ein gelesenes Quiz und baut daraus ein sauberes Datenobjekt */
 function checkQuiz(q) {
   if (!q || q.format !== FORMAT) throw new Error('Diese Datei ist kein Quiz in einem bekannten Format.');
   if (!Array.isArray(q.cats) || !Array.isArray(q.rows) || !q.cats.length || !q.rows.length || q.rows.some(r => !Array.isArray(r.cells) || r.cells.length !== q.cats.length))
     throw new Error('Das Quiz ist beschädigt.');
   const data = { format: FORMAT, id: String(q.id).replace(/[^\w-]/g, ''), saved: +q.saved || 0, title: String(q.title || ''), cats: q.cats.map(String),
-    rows: q.rows.map((r, i) => ({ points: toPoints(r.points) || String((i + 1) * 100), cells: r.cells.map(c => {
-      const n = { q: clean_html(c.q), a: clean_html(c.a) };
-      if (c.all) n.all = true;
-      if (c.ann) n.ann = true;
-      if (c.art === 'bild') n.art = c.art;
-      if (c.art === 'mc') { n.art = c.art; n.o = [0, 1, 2, 3].map(i => String((c.o || [])[i] || '')); n.r = [0, 1, 2, 3].includes(c.r) ? c.r : 0; }
-      if (c.art === 'hinweise') { n.art = c.art; n.h = [0, 1, 2, 3].map(i => String((c.h || [])[i] || '')); }
-      if (['dbl', 'steal', 'duel', 'robin', 'none'].includes(c.x)) n.x = c.x;
-      return n;
-    }) })) };
+    rows: q.rows.map((r, i) => ({ points: toPoints(r.points) || String((i + 1) * 100), cells: r.cells.map(checkCell) })) };
   if (['hell', 'neon'].includes(q.theme)) data.theme = q.theme;
   if (Number.isInteger(q.dbl) && q.dbl >= 0) data.dbl = q.dbl;
-  if (q.tie) data.tie = { q: String(q.tie.q), a: String(q.tie.a) };
-  if (q.fin) data.fin = { k: String(q.fin.k || ''), q: String(q.fin.q), a: String(q.fin.a) };
+  sonderFelder(data, q);
   if (q.x) { data.x = { steal: +q.x.steal || 500, robin: +q.x.robin || 300 }; if (q.x.rest === false) data.x.rest = false; }
   return data;
 }
@@ -70,7 +90,7 @@ const addChecked = entries => { for (const [n, url] of entries) if (NAME.test(n)
 
 const usedMedia = data => {
   const names = new Set();
-  data.rows.forEach(r => r.cells.forEach(c => [c.q, c.a].forEach(h => (h.match(/media\/[\w.-]+/g) || []).forEach(m => names.add(m.slice(6))))));
+  alleFelder(data).forEach(c => [c.q, c.a].forEach(h => (h.match(/media\/[\w.-]+/g) || []).forEach(m => names.add(m.slice(6)))));
   return [...names].filter(n => MEDIA.has(n));
 };
 
@@ -110,17 +130,56 @@ async function writeFile(dir, name, content) {
   await w.write(content);
   await w.close();
 }
+/* der Editor als eigene Datei: Markup vom Start (noch unverändert) plus alle Skripte, so liegt er neben jedem Ordner-Quiz */
+const editorHTML = () => '<!DOCTYPE html>\n' + window.MARKUP.replace(/<\/body><\/html>$/, '') +
+  [...document.scripts].filter(s => !s.src && s.parentNode === document.body).slice(1).map(s => '\n<script>' + s.textContent + '<\/script>').join('') + '\n</body></html>\n';
+
 /* quiz.js kommt zuletzt und alte Medien erst danach weg: ein Abbruch lässt das alte Quiz heil */
 async function writeFolder(dir, data) {
   const media = await dir.getDirectoryHandle('media', { create: true }), used = usedMedia(data);
   for (const n of used) if (!await exists(media, n) || !(await (await media.getFileHandle(n)).getFile()).size) await writeFile(media, n, await (await fetch(MEDIA.get(n))).blob());
   await writeFile(dir, 'player.js', window.PLAYER_JS);
   await writeFile(dir, 'start.html', startHTML(data.title || 'Quiz'));
+  await writeFile(dir, 'editor.html', editorHTML());
   await writeFile(dir, 'quiz.js', 'window.QUIZ=' + jsonText(data) + ';\n');
   const old = [], named = usedNames(data);
   for await (const n of media.keys()) if (NAME.test(n) && !named.includes(n)) old.push(n);
   for (const n of old) await media.removeEntry(n);
 }
+/* ---------- Ordner ohne Ordnerzugriff (Brave, Firefox, Safari) ---------- */
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc32 = bytes => { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+/* ZIP ohne Kompression: Bilder, Ton und Video sind schon komprimiert */
+function zip(files) {
+  const parts = [], central = [], le = (...v) => new Uint8Array(v.flatMap(([n, len]) => Array.from({ length: len }, (_, i) => (n >>> (8 * i)) & 255)));
+  let pos = 0;
+  for (const [name, bytes] of files) {
+    const n = new TextEncoder().encode(name), crc = crc32(bytes);
+    const common = [[20, 2], [0x800, 2], [0, 2], [0, 2], [0x5c21, 2], [crc, 4], [bytes.length, 4], [bytes.length, 4], [n.length, 2], [0, 2]];
+    parts.push(le([0x04034b50, 4], ...common), n, bytes);
+    central.push(le([0x02014b50, 4], [20, 2], ...common, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]), n);
+    pos += 30 + n.length + bytes.length;
+  }
+  const size = central.reduce((s, p) => s + p.length, 0);
+  return new Blob([...parts, ...central, le([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [pos, 4], [0, 2])], { type: 'application/zip' });
+}
+/* derselbe Inhalt wie writeFolder, als ZIP mit einem Ordner darin */
+async function folderZip(data, name) {
+  const text = s => new TextEncoder().encode(s), files = [
+    ['start.html', text(startHTML(data.title || 'Quiz'))], ['editor.html', text(editorHTML())], ['player.js', text(window.PLAYER_JS)], ['quiz.js', text('window.QUIZ=' + jsonText(data) + ';\n')]];
+  for (const n of usedMedia(data)) files.push(['media/' + n, new Uint8Array(await (await fetch(MEDIA.get(n))).arrayBuffer())]);
+  return zip(files.map(([n, b]) => [name + '/' + n, b]));
+}
+/* ein per Dateiauswahl gewählter Ordner, so weit readFolder ihn braucht */
+function pickedDir(list) {
+  const all = new Map([...list].map(f => [f.webkitRelativePath.split('/').slice(1).join('/'), f]));
+  const dir = prefix => ({
+    async getFileHandle(n) { const f = all.get(prefix + n); if (!f) throw new DOMException('fehlt', 'NotFoundError'); return { getFile: async () => f }; },
+    async getDirectoryHandle(n) { return dir(prefix + n + '/'); },
+  });
+  return dir('');
+}
+
 /* nie in einen Ordner mit fremdem Inhalt schreiben: dann dort einen Unterordner anlegen */
 async function quizFolder(dir, name) {
   if (await exists(dir, 'quiz.js')) {
@@ -146,7 +205,7 @@ async function readFolder(dir) {
   return data;
 }
 function usedNames(data) {
-  const all = JSON.stringify(data.rows).match(/media\/[0-9a-f]{16}-\d+\.[a-z0-9]+/g) || [];
+  const all = JSON.stringify(alleFelder(data)).match(/media\/[0-9a-f]{16}-\d+\.[a-z0-9]+/g) || [];
   return [...new Set(all.map(m => m.slice(6)))];
 }
 
